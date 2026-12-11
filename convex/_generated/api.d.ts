@@ -1,13 +1,13 @@
 /* eslint-disable */
-  /**
-   * Generated `api` utility.
-   *
-   * THIS CODE IS AUTOMATICALLY GENERATED.
-   *
-   * To regenerate, run `npx convex dev`.
-   * @module
-   */
-  
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
@@ -25,49 +25,62 @@ import type * as offers from "../offers.js";
 import type * as payouts from "../payouts.js";
 import type * as razorpay from "../razorpay.js";
 import type * as users from "../users.js";
-import type { ApiFromModules, FilterApi, FunctionReference } from "convex/server";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
 declare const fullApi: ApiFromModules<{
-  "auth": typeof auth,
-  "crons": typeof crons,
-  "dashboard": typeof dashboard,
-  "demo": typeof demo,
-  "flow": typeof flow,
-  "http": typeof http,
-  "ledger": typeof ledger,
-  "lib/access": typeof lib_access,
-  "lib/crypto": typeof lib_crypto,
-  "lib/engine": typeof lib_engine,
-  "lib/limits": typeof lib_limits,
-  "lib/razorpay": typeof lib_razorpay,
-  "merchants": typeof merchants,
-  "offers": typeof offers,
-  "payouts": typeof payouts,
-  "razorpay": typeof razorpay,
-  "users": typeof users,
+  auth: typeof auth;
+  crons: typeof crons;
+  dashboard: typeof dashboard;
+  demo: typeof demo;
+  flow: typeof flow;
+  http: typeof http;
+  ledger: typeof ledger;
+  "lib/access": typeof lib_access;
+  "lib/crypto": typeof lib_crypto;
+  "lib/engine": typeof lib_engine;
+  "lib/limits": typeof lib_limits;
+  "lib/razorpay": typeof lib_razorpay;
+  merchants: typeof merchants;
+  offers: typeof offers;
+  payouts: typeof payouts;
+  razorpay: typeof razorpay;
+  users: typeof users;
 }>;
 
-  /**
-     * A utility for referencing Convex functions in your app's public API.
-     *
-     * Usage:
-     * ```js
-     * const myFunctionReference = api.myModule.myFunction;
-     * ```
-     */
-export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>;
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
 
-  /**
-     * A utility for referencing Convex functions in your app's internal API.
-     *
-     * Usage:
-     * ```js
-     * const myFunctionReference = internal.myModule.myFunction;
-     * ```
-     */
-export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>;
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
 export declare const components: {
-  "auth": import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">,
-  "authPasskey": import("@convex-dev/auth/components/passkey/_generated/component.js").ComponentApi<"authPasskey">,
-  "authUsername": import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">,
-  "rateLimiter": import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">,
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPasskey: import("@convex-dev/auth/components/passkey/_generated/component.js").ComponentApi<"authPasskey">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };
