@@ -12,7 +12,10 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  // Block body: newer browsers return a Promise from scrollTo, which React would call as cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
