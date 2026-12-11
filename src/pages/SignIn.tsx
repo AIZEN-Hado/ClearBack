@@ -29,9 +29,9 @@ function SignInForm() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-[440px] gap-4 px-[18px] py-12">
+      <main className="mx-auto grid max-w-[27.5rem] gap-4 px-[var(--gutter)] py-12">
         <div>
-          <h1 className="m-0 text-[32px] font-extrabold">Sign in or create an account</h1>
+          <h1 className="m-0 text-[2rem] font-extrabold">Sign in or create an account</h1>
           <p className="mb-0 mt-2 text-muted">Clearback uses passkeys: your fingerprint, face or device PIN. There's no password to leak.</p>
         </div>
         <Card>

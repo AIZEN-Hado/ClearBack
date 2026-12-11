@@ -71,48 +71,48 @@ const dateIn = (days: number) => new Date(Date.now() + days * 86400000).toLocale
 const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const CSS = `
-:host{all:initial;display:block;font:400 14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0D1724;--cb-accent:#2347E8}
+:host{all:initial;display:block;font:400 var(--cb-size,14px)/1.5 var(--cb-font,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);color:#0A1626;--cb-accent:#1D3FE0}
 *{box-sizing:border-box}
-.w{border:1px solid #D8DFE7;border-radius:14px;background:#fff;padding:14px;display:grid;gap:12px}
-.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.hd b{font-size:15px}
-.badge{font-size:11px;color:#5A6879;display:inline-flex;gap:5px;align-items:center}
-.badge i{width:14px;height:14px;border-radius:50%;background:var(--cb-accent);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:9px}
-.tabs{display:flex;gap:4px;background:#F3F5F8;border-radius:10px;padding:3px;overflow-x:auto}
-.tabs button{flex:1;border:0;background:none;padding:7px 8px;border-radius:8px;font:600 13px/1 inherit;color:#5A6879;cursor:pointer;white-space:nowrap;font-family:inherit}
-.tabs button[aria-pressed=true]{background:#fff;color:#0D1724;box-shadow:0 1px 2px rgba(13,23,36,.12)}
-.tabs .n{display:inline-block;min-width:16px;margin-left:4px;padding:1px 4px;border-radius:6px;background:var(--cb-accent);color:#fff;font-size:10px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-select{flex:1;min-width:140px;border:1px solid #D8DFE7;border-radius:9px;padding:8px 10px;font:inherit;background:#fff;color:inherit}
-.seg{display:inline-flex;border:1px solid #D8DFE7;border-radius:9px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:8px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer;color:#5A6879}
-.seg button[aria-pressed=true]{background:#0D1724;color:#fff}
-.ans{border-radius:12px;padding:12px;border:1px solid #D8DFE7}
-.ans.yes{background:#E3F4EA;border-color:#14804A}
-.k{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:#5A6879}
-.amt{font:800 30px/1.1 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.yes .amt{color:#14804A}
+.w{border:1px solid #D3DBE4;border-radius:1em;background:#fff;padding:1em;display:grid;gap:0.8571em}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:0.5714em}
+.hd b{font-size:1.0714em}
+.badge{font-size:0.7857em;color:#556476;display:inline-flex;gap:0.3571em;align-items:center}
+.badge i{width:1em;height:1em;border-radius:50%;background:var(--cb-accent);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:0.6429em}
+.tabs{display:flex;gap:0.2857em;background:#EEF2F6;border-radius:0.7143em;padding:0.2143em;overflow-x:auto}
+.tabs button{flex:1;border:0;background:none;padding:0.5em 0.5714em;border-radius:0.5714em;font-weight:600;font-size:0.9286em;line-height:1;color:#556476;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tabs button[aria-pressed=true]{background:#fff;color:#0A1626;box-shadow:0 1px 2px rgba(13,23,36,.12)}
+.tabs .n{display:inline-block;min-width:1.1429em;margin-left:0.2857em;padding:0.0714em 0.2857em;border-radius:0.4286em;background:var(--cb-accent);color:#fff;font-size:0.7143em}
+.row{display:flex;gap:0.5714em;flex-wrap:wrap}
+select{flex:1;min-width:10em;border:1px solid #D3DBE4;border-radius:0.6429em;padding:0.5714em 0.7143em;font:inherit;background:#fff;color:inherit}
+.seg{display:inline-flex;border:1px solid #D3DBE4;border-radius:0.6429em;overflow:hidden}
+.seg button{border:0;background:#fff;padding:0.5714em 0.8571em;font-weight:600;font-size:0.9286em;line-height:1;font-family:inherit;cursor:pointer;color:#556476}
+.seg button[aria-pressed=true]{background:#0A1626;color:#fff}
+.ans{border-radius:0.8571em;padding:0.8571em;border:1px solid #D3DBE4}
+.ans.yes{background:#E1F3E9;border-color:#0B7A4B}
+.k{font-size:0.8571em;font-weight:600;line-height:1.2;color:#556476}
+.amt{font-weight:800;font-size:2.1429em;line-height:1.1;letter-spacing:-.02em;margin:0.4286em 0 0.1429em;font-variant-numeric:tabular-nums}
+.yes .amt{color:#0B7A4B}
 .sub{color:#33404F}
-ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-li{display:grid;grid-template-columns:18px 1fr;gap:6px}
-li .i{font-weight:700}li.p .i{color:#14804A}li.f .i{color:#C0322A}li.u .i{color:#5A6879}
-li small{display:block;color:#5A6879;font-size:12px}
-.nudge{margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#E7ECFF;color:var(--cb-accent);border-radius:10px;padding:9px 11px;font-weight:600}
-.nudge button,.link{border:0;background:none;color:var(--cb-accent);font:600 13px inherit;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}
-.others{display:grid;gap:6px}
-.other{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px dashed #D8DFE7;border-radius:10px;font-size:13px}
+ul{list-style:none;margin:0.7143em 0 0;padding:0;display:grid;gap:0.4286em}
+li{display:grid;grid-template-columns:1.2857em 1fr;gap:0.4286em}
+li .i{font-weight:700}li.p .i{color:#0B7A4B}li.f .i{color:#BF2F27}li.u .i{color:#556476}
+li small{display:block;color:#556476;font-size:0.8571em}
+.nudge{margin-top:0.7143em;display:flex;justify-content:space-between;align-items:center;gap:0.5714em;flex-wrap:wrap;background:#E6EBFF;color:var(--cb-accent);border-radius:0.7143em;padding:0.6429em 0.7857em;font-weight:600}
+.nudge button,.link{border:0;background:none;color:var(--cb-accent);font-weight:600;font-size:0.9286em;line-height:1;font-family:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.others{display:grid;gap:0.4286em}
+.other{display:flex;justify-content:space-between;gap:0.5714em;padding:0.5714em 0.7143em;border:1px dashed #D3DBE4;border-radius:0.7143em;font-size:0.9286em}
 .other b{font-variant-numeric:tabular-nums}
-.fact{border:3px solid #0D1724;padding:8px 10px 6px;font-size:12px}
-.fact h4{margin:0;font:800 20px/1 ui-sans-serif,system-ui,sans-serif;padding-bottom:4px;border-bottom:7px solid #0D1724}
-.fr{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #0D1724}
+.fact{border:3px solid #0A1626;padding:0.5714em 0.7143em 0.4286em;font-size:0.8571em}
+.fact h4{margin:0;font-weight:800;font-size:1.4286em;line-height:1;padding-bottom:0.2857em;border-bottom:7px solid #0A1626}
+.fr{display:flex;justify-content:space-between;gap:0.7143em;padding:0.2857em 0;border-bottom:1px solid #0A1626}
 .fr span:last-child{text-align:right}
 .fr.big{border-bottom-width:4px;font-weight:700}
-.fine{font-size:11px;color:#5A6879;padding-top:5px}
-.sk{height:64px;border-radius:12px;background:linear-gradient(90deg,#F3F5F8,#E9EDF2,#F3F5F8);background-size:200% 100%;animation:sh 1.2s infinite}
+.fine{font-size:0.7857em;color:#556476;padding-top:0.3571em}
+.sk{height:4.5714em;border-radius:0.8571em;background:linear-gradient(90deg,#EEF2F6,#E9EDF2,#EEF2F6);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
-.err{color:#C0322A;font-size:13px}
-.ft{font-size:11px;color:#5A6879;text-align:center}
+.err{color:#BF2F27;font-size:0.9286em}
+.ft{font-size:0.7857em;color:#556476;text-align:center}
 button:focus-visible,select:focus-visible{outline:2px solid var(--cb-accent);outline-offset:2px}
 `;
 
@@ -251,12 +251,12 @@ export function mountWidget(target: HTMLElement, opts: WidgetOptions): WidgetHan
       } else if (b && b.eligible) {
         const word = b.type === "instant" ? "off now" : "cashback";
         body = `<div class="ans yes"><div class="k">${b.type === "instant" ? "Instant discount" : "Guaranteed cashback"}</div>
-          <div class="amt">${inr(b.amount)} <span style="font-size:15px;font-weight:600">${word}</span></div>
+          <div class="amt">${inr(b.amount)} <span style="font-size:0.5em;font-weight:600">${word}</span></div>
           <div class="sub">${b.type === "instant" ? `You pay ${inr(q!.order_amount - b.amount)} instead of ${inr(q!.order_amount)}.` : `Credited to your payment method by <b>${dateIn(b.credit_within_days)}</b>.`}</div>
           <ul>${b.conditions.map((c) => `<li class="p"><span class="i">✓</span><span>${esc(c.label)}</span></li>`).join("")}</ul></div>`;
       } else if (b) {
         body = `<div class="ans"><div class="k">${esc(b.title)}</div>
-          <div class="amt">₹0 <span style="font-size:15px;font-weight:600;color:#5A6879">on this order</span></div>
+          <div class="amt">₹0 <span style="font-size:0.5em;font-weight:600;color:#556476">on this order</span></div>
           <div class="sub">You'd get ${inr(b.potential_amount)} if every condition below passes.</div>
           <ul>${b.conditions.map((c) => `<li class="${c.passed === true ? "p" : c.passed === false ? "f" : "u"}"><span class="i">${c.passed === true ? "✓" : c.passed === false ? "✕" : "?"}</span><span>${esc(c.label)}<small>${esc(c.detail)}</small></span></li>`).join("")}</ul>
           ${b.nudge ? `<div class="nudge"><span>Add ${inr(b.nudge.add_amount)} more to get ${inr(b.nudge.unlocks_amount)}</span>${opts.onNudge ? `<button data-nudge="${b.nudge.add_amount}">Add items</button>` : ""}</div>` : ""}

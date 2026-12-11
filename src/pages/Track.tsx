@@ -28,25 +28,25 @@ export default function Track() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-[560px] gap-4 px-[18px] py-8">
+      <main className="mx-auto grid max-w-[35rem] gap-4 px-[var(--gutter)] py-8">
         {data === undefined ? (
           <div className="grid place-items-center py-20"><Spinner /></div>
         ) : data === null ? (
-          <Card><h1 className="m-0 text-[24px] font-bold">Tracking link not found</h1><p className="mb-0 text-muted">Check the link from your order confirmation.</p></Card>
+          <Card><h1 className="m-0 text-[1.5rem] font-bold">Tracking link not found</h1><p className="mb-0 text-muted">Check the link from your order confirmation.</p></Card>
         ) : (
           <>
             <div>
-              <Eyebrow>{data.merchantName}{data.sandbox ? " · sandbox, no real money" : ""}</Eyebrow>
-              <h1 className="mb-1 mt-2 text-[32px] font-extrabold">
+              <Eyebrow>{data.merchantName}{data.sandbox ? " (sandbox, no real money)" : ""}</Eyebrow>
+              <h1 className="mb-1 mt-2 text-[2rem] font-extrabold">
                 {inr(data.amount + data.bonus)} {data.kind === "instant" ? "saved" : "cashback"}
               </h1>
               <div className="flex flex-wrap items-center gap-2">
                 <Pill tone={STATUS[data.status].tone}>{STATUS[data.status].label}</Pill>
-                <span className="text-[14px] text-muted">{data.offerTitle}</span>
+                <span className="text-[0.875rem] text-muted">{data.offerTitle}</span>
               </div>
             </div>
             <Card>
-              <dl className="m-0 grid grid-cols-2 gap-y-2 text-[14px]">
+              <dl className="m-0 grid grid-cols-2 gap-y-2 text-[0.875rem]">
                 <dt className="text-muted">Order</dt><dd className="num m-0 text-right">{inr(data.orderAmount)}</dd>
                 <dt className="text-muted">{data.kind === "instant" ? "Discount" : "Cashback"}</dt><dd className="num m-0 text-right">{inr(data.amount)}</dd>
                 {data.bonus ? (<><dt className="text-muted">Late bonus</dt><dd className="num m-0 text-right">{inr(data.bonus)}</dd></>) : null}
@@ -58,9 +58,9 @@ export default function Track() {
               <Eyebrow>Timeline</Eyebrow>
               <ol className="m-0 mt-3 grid gap-3 p-0 [list-style:none]">
                 {data.steps.map((s, i) => (
-                  <li key={i} className="grid grid-cols-[22px_1fr] gap-2.5">
-                    <span className={`grid h-[22px] w-[22px] place-items-center rounded-full text-[12px] text-white ${s.type === "late" || s.type === "bank_delay" ? "bg-warn" : "bg-good"}`}>{s.type === "late" || s.type === "bank_delay" ? "!" : "✓"}</span>
-                    <div><div className="text-[14px]">{s.message}</div><div className="text-[12px] text-muted">{dateText(s._creationTime, true)}</div></div>
+                  <li key={i} className="grid grid-cols-[1.375rem_1fr] gap-2.5">
+                    <span className={`grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.75rem] text-white ${s.type === "late" || s.type === "bank_delay" ? "bg-warn" : "bg-good"}`}>{s.type === "late" || s.type === "bank_delay" ? "!" : "✓"}</span>
+                    <div><div className="text-[0.875rem]">{s.message}</div><div className="text-[0.75rem] text-muted">{dateText(s._creationTime, true)}</div></div>
                   </li>
                 ))}
               </ol>
@@ -68,7 +68,7 @@ export default function Track() {
             {isDemo && data.sandbox && (data.status === "scheduled" || data.status === "crediting") ? (
               <Card>
                 <Eyebrow>Fast-forward the demo</Eyebrow>
-                <p className="my-2 text-[14px] text-muted">In real life this waits for the payout time and the credit-by date. Skip ahead:</p>
+                <p className="my-2 text-[0.875rem] text-muted">In real life this waits for the payout time and the credit-by date. Skip ahead:</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => ff({ code, step: "payout" }).catch((e) => setErr(errorText(e)))}>Run the payout now</Button>
                   <Button size="sm" onClick={() => ff({ code, step: "deadline" }).catch((e) => setErr(errorText(e)))}>Jump to the credit-by date</Button>
@@ -76,7 +76,7 @@ export default function Track() {
                 <div className="mt-2"><ErrorNote>{err}</ErrorNote></div>
               </Card>
             ) : null}
-            {isDemo ? <Link to="/demo" className="text-[14px]">← Back to the store</Link> : null}
+            {isDemo ? <Link to="/demo" className="text-[0.875rem]">← Back to the store</Link> : null}
           </>
         )}
       </main>

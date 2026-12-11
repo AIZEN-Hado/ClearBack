@@ -42,9 +42,9 @@ export default function Payments() {
           ) : results.length === 0 ? (
             <p className="m-0 text-muted">No payments yet. <Link to="/app/test">Run a test checkout</Link>.</p>
           ) : (
-            <table className="w-full min-w-[680px] border-collapse text-[14px]">
+            <table className="w-full min-w-[42.5rem] border-collapse text-[0.875rem]">
               <thead>
-                <tr className="text-left font-mono text-[12px] uppercase tracking-[0.06em] text-muted">
+                <tr className="text-left font-mono text-[0.75rem] uppercase tracking-[0.06em] text-muted">
                   <th className="border-b border-line px-2 py-2.5">Payment</th>
                   <th className="border-b border-line px-2 py-2.5">Method</th>
                   <th className="border-b border-line px-2 py-2.5">Amount</th>
@@ -56,11 +56,11 @@ export default function Payments() {
                 {results.map((r) => (
                   <tr key={r._id} tabIndex={0} onClick={() => setSp({ id: r._id })} onKeyDown={(e) => (e.key === "Enter" ? setSp({ id: r._id }) : null)} className={`cursor-pointer ${selected === r._id ? "bg-accent-soft" : "hover:bg-paper"}`}>
                     <td className="border-b border-line px-2 py-2.5">
-                      <div className="num text-[13px]">{r.code.slice(0, 14)}…</div>
-                      <div className="text-[12px] text-muted">{ago(r._creationTime)}{r.rail === "sandbox" ? " · sandbox" : ""}</div>
+                      <div className="num text-[0.8125rem]">{r.code.slice(0, 14)}…</div>
+                      <div className="text-[0.75rem] text-muted">{ago(r._creationTime)}{r.rail === "sandbox" ? " · sandbox" : ""}</div>
                     </td>
                     <td className="border-b border-line px-2 py-2.5 capitalize">{methodLabel(r.method)}</td>
-                    <td className="num border-b border-line px-2 py-2.5">{inr(r.amount)}{r.bonus ? <span className="text-warn"> +{inr(r.bonus)}</span> : null}<div className="text-[12px] text-muted">on {inr(r.orderAmount)}</div></td>
+                    <td className="num border-b border-line px-2 py-2.5">{inr(r.amount)}{r.bonus ? <span className="text-warn"> +{inr(r.bonus)}</span> : null}<div className="text-[0.75rem] text-muted">on {inr(r.orderAmount)}</div></td>
                     <td className="border-b border-line px-2 py-2.5">{r.kind === "instant" ? "Instant" : r.creditBy ? dateText(r.creditBy) : "—"}</td>
                     <td className="border-b border-line px-2 py-2.5"><StatusPill status={r.status} /></td>
                   </tr>
@@ -85,17 +85,17 @@ export function Detail({ id, onClose }: { id: Id<"cashbacks">; onClose?: () => v
   const r = d.row;
   const sandboxActive = r.rail === "sandbox" && (r.status === "scheduled" || r.status === "crediting");
   return (
-    <Card className="lg:sticky lg:top-[120px]">
+    <Card className="lg:sticky lg:top-[7.5rem]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <Eyebrow>{r.rail === "sandbox" ? "Sandbox payment" : "Razorpay payment"}</Eyebrow>
-          <h2 className="m-0 mt-1 text-[24px] font-extrabold">{inr(r.amount + r.bonus)}</h2>
-          <div className="text-[13px] text-muted">{r.offerTitle}</div>
+          <h2 className="m-0 mt-1 text-[1.5rem] font-extrabold">{inr(r.amount + r.bonus)}</h2>
+          <div className="text-[0.8125rem] text-muted">{r.offerTitle}</div>
         </div>
         {onClose ? <Button size="sm" variant="ghost" onClick={onClose}>Close</Button> : null}
       </div>
       <div className="mt-2"><StatusPill status={r.status} /></div>
-      <dl className="mb-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+      <dl className="mb-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[0.8125rem]">
         <dt className="text-muted">Cashback ID</dt><dd className="num m-0 break-all">{r.code}</dd>
         <dt className="text-muted">Order</dt><dd className="num m-0 break-all">{r.orderId}</dd>
         <dt className="text-muted">Payment</dt><dd className="num m-0 break-all">{r.paymentId ?? "—"}</dd>
@@ -107,7 +107,7 @@ export function Detail({ id, onClose }: { id: Id<"cashbacks">; onClose?: () => v
       <Eyebrow className="mt-4">Events</Eyebrow>
       <ol className="m-0 mt-2 grid gap-2 p-0 [list-style:none]">
         {d.events.map((e, i) => (
-          <li key={i} className="text-[13px]"><span className="text-muted">{dateText(e._creationTime, true)} · </span>{e.message}</li>
+          <li key={i} className="text-[0.8125rem]"><span className="text-muted">{dateText(e._creationTime, true)} · </span>{e.message}</li>
         ))}
       </ol>
       {sandboxActive ? (
@@ -120,7 +120,7 @@ export function Detail({ id, onClose }: { id: Id<"cashbacks">; onClose?: () => v
           <ErrorNote>{err}</ErrorNote>
         </div>
       ) : null}
-      <div className="mt-4 text-[13px]"><a href={`/track/${r.code}`} target="_blank" rel="noreferrer">Shopper's tracking page ↗</a></div>
+      <div className="mt-4 text-[0.8125rem]"><a href={`/track/${r.code}`} target="_blank" rel="noreferrer">Shopper's tracking page ↗</a></div>
     </Card>
   );
 }

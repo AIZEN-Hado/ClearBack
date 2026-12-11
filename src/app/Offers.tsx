@@ -88,9 +88,9 @@ export default function Offers({ merchant }: { merchant: Merchant }) {
         ) : offers.length === 0 ? (
           <p className="m-0 text-muted">No offers yet. Create one to show shoppers an exact amount at checkout.</p>
         ) : (
-          <table className="w-full min-w-[720px] border-collapse text-[14px]">
+          <table className="w-full min-w-[45rem] border-collapse text-[0.875rem]">
             <thead>
-              <tr className="text-left font-mono text-[12px] uppercase tracking-[0.06em] text-muted">
+              <tr className="text-left font-mono text-[0.75rem] uppercase tracking-[0.06em] text-muted">
                 <th className="border-b border-line px-2 py-2.5">Offer</th>
                 <th className="border-b border-line px-2 py-2.5">At your avg order</th>
                 <th className="border-b border-line px-2 py-2.5">Budget used</th>
@@ -108,7 +108,7 @@ export default function Offers({ merchant }: { merchant: Merchant }) {
                   <tr key={o._id} className="align-top">
                     <td className="border-b border-line px-2 py-2.5">
                       <div className="font-semibold">{offerTitle(o)}</div>
-                      <div className="text-[12px] text-muted">Min {inr(o.minOrder)}{o.cap ? ` · max ${inr(o.cap)}` : ""}{o.firstTimeOnly ? " · first-time" : ""} · <span className="num">{o.code}</span></div>
+                      <div className="text-[0.75rem] text-muted">Min {inr(o.minOrder)}{o.cap ? ` · max ${inr(o.cap)}` : ""}{o.firstTimeOnly ? " · first-time" : ""} · <span className="num">{o.code}</span></div>
                     </td>
                     <td className="num border-b border-line px-2 py-2.5">{l.typical ? inr(l.typical) : <span className="text-muted">₹0</span>}</td>
                     <td className="border-b border-line px-2 py-2.5">
@@ -168,7 +168,7 @@ function Editor({ merchant, offer, onClose }: { merchant: Merchant; offer: Offer
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1.2fr_.8fr]">
       <Card>
-        <div className="mb-3 flex items-center justify-between"><h2 className="m-0 text-[19px] font-bold">{offer ? "Edit offer" : "New offer"}</h2><Button size="sm" variant="ghost" onClick={onClose}>Close</Button></div>
+        <div className="mb-3 flex items-center justify-between"><h2 className="m-0 text-[1.1875rem] font-bold">{offer ? "Edit offer" : "New offer"}</h2><Button size="sm" variant="ghost" onClick={onClose}>Close</Button></div>
         <form className="grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit("live"); }} noValidate>
           <Field label="Type" htmlFor="f_kind"><Select id="f_kind" value={f.kind} onChange={(e) => set("kind", e.target.value as Form["kind"])}><option value="cashback">Cashback (paid back later)</option><option value="instant">Instant discount</option></Select></Field>
           <Field label="Value" htmlFor="f_vt"><Select id="f_vt" value={f.valueType} onChange={(e) => set("valueType", e.target.value as Form["valueType"])}><option value="percent">Percent of order</option><option value="flat">Flat amount</option></Select></Field>
@@ -180,12 +180,12 @@ function Editor({ merchant, offer, onClose }: { merchant: Merchant; offer: Offer
             <Field label="Card type" htmlFor="f_ct"><Select id="f_ct" value={f.cardType} onChange={(e) => set("cardType", e.target.value as Form["cardType"])}><option value="">Credit or debit</option><option value="credit">Credit only</option><option value="debit">Debit only</option></Select></Field>
           ) : null}
           <div className="sm:col-span-2">
-            <div className="mb-1 text-[12px] font-semibold text-muted">{f.method === "wallet" ? "Wallets" : "Banks"} <span className="font-normal">(none selected = any)</span></div>
+            <div className="mb-1 text-[0.75rem] font-semibold text-muted">{f.method === "wallet" ? "Wallets" : "Banks"} <span className="font-normal">(none selected = any)</span></div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Issuers">
               {issuerChoices.map((b) => {
                 const on = f.issuers.includes(b);
                 return (
-                  <button type="button" key={b} aria-pressed={on} onClick={() => set("issuers", on ? f.issuers.filter((x) => x !== b) : [...f.issuers, b])} className={`cursor-pointer rounded-full border px-2.5 py-1 text-[12px] font-semibold ${on ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted"}`}>
+                  <button type="button" key={b} aria-pressed={on} onClick={() => set("issuers", on ? f.issuers.filter((x) => x !== b) : [...f.issuers, b])} className={`cursor-pointer rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold ${on ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted"}`}>
                     {ISSUERS[b]}
                   </button>
                 );
@@ -196,7 +196,7 @@ function Editor({ merchant, offer, onClose }: { merchant: Merchant; offer: Offer
           <Field label="Total budget (₹)" htmlFor="f_b"><Input id="f_b" type="number" min={1} value={f.budget} onChange={(e) => set("budget", e.target.value)} /></Field>
           <Field label="Credit within (days)" htmlFor="f_sla" hint={f.kind === "instant" ? "Instant discounts apply at payment" : "Your promise to the shopper"}><Input id="f_sla" type="number" min={1} max={90} value={f.slaDays} disabled={f.kind === "instant"} onChange={(e) => set("slaDays", e.target.value)} /></Field>
           <Field label="Valid till" htmlFor="f_till"><Input id="f_till" type="date" value={f.validTill} onChange={(e) => set("validTill", e.target.value)} /></Field>
-          <label className="flex items-center gap-2 text-[14px] sm:col-span-2"><input type="checkbox" checked={f.firstTimeOnly} onChange={(e) => set("firstTimeOnly", e.target.checked)} /> Only for a customer's first payment with this method at your store</label>
+          <label className="flex items-center gap-2 text-[0.875rem] sm:col-span-2"><input type="checkbox" checked={f.firstTimeOnly} onChange={(e) => set("firstTimeOnly", e.target.checked)} /> Only for a customer's first payment with this method at your store</label>
           <div className="sm:col-span-2"><ErrorNote>{err}</ErrorNote></div>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : offer?.status === "live" ? "Save" : "Save and go live"}</Button>
@@ -211,11 +211,11 @@ function Editor({ merchant, offer, onClose }: { merchant: Merchant; offer: Offer
         {l.issues.length ? (
           <ul className="m-0 mt-2 grid gap-2 p-0 [list-style:none]">
             {l.issues.map((i) => (
-              <li key={i.code} className="grid grid-cols-[auto_1fr] items-start gap-2.5 text-[13px]"><Pill tone={i.level === "fix" ? "bad" : i.level === "warn" ? "warn" : "info"}>{i.level === "fix" ? "Fix" : i.level === "warn" ? "Warn" : "Info"}</Pill><span>{i.message}</span></li>
+              <li key={i.code} className="grid grid-cols-[auto_1fr] items-start gap-2.5 text-[0.8125rem]"><Pill tone={i.level === "fix" ? "bad" : i.level === "warn" ? "warn" : "info"}>{i.level === "fix" ? "Fix" : i.level === "warn" ? "Warn" : "Info"}</Pill><span>{i.message}</span></li>
             ))}
           </ul>
         ) : (
-          <p className="mb-0 mt-2 text-[14px] text-muted">No issues. This offer says what it pays.</p>
+          <p className="mb-0 mt-2 text-[0.875rem] text-muted">No issues. This offer says what it pays.</p>
         )}
       </Card>
     </div>

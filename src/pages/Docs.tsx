@@ -19,35 +19,35 @@ const SECTIONS: { id: string; title: string }[] = [
 ];
 
 function H({ id, children }: { id: string; children: React.ReactNode }) {
-  return <h2 id={id} className="mb-3 mt-10 scroll-mt-24 text-[24px] font-bold first:mt-0">{children}</h2>;
+  return <h2 id={id} className="mb-3 mt-10 scroll-mt-24 text-[1.5rem] font-bold first:mt-0">{children}</h2>;
 }
 function P({ children }: { children: React.ReactNode }) {
-  return <p className="my-3 max-w-[70ch] text-[15px] leading-[1.65]">{children}</p>;
+  return <p className="my-3 max-w-[70ch] text-[0.9375rem] leading-[1.65]">{children}</p>;
 }
 function M({ children }: { children: React.ReactNode }) {
-  return <code className="rounded bg-paper px-1 py-0.5 font-mono text-[13px] ring-1 ring-line">{children}</code>;
+  return <code className="rounded bg-paper px-1 py-0.5 font-mono text-[0.8125rem] ring-1 ring-line">{children}</code>;
 }
 
 export default function Docs() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-[1120px] gap-8 px-[18px] py-8 lg:grid-cols-[220px_1fr]">
-        <nav aria-label="On this page" className="lg:sticky lg:top-[80px] lg:self-start">
+      <main className="mx-auto grid max-w-[var(--wrap)] gap-8 px-[var(--gutter)] py-8 lg:grid-cols-[14rem_1fr]">
+        <nav aria-label="On this page" className="lg:sticky lg:top-[5rem] lg:self-start">
           <Eyebrow>API reference</Eyebrow>
-          <ul className="m-0 mt-3 grid gap-1 p-0 text-[14px] [list-style:none]">
+          <ul className="m-0 mt-3 grid gap-1 p-0 text-[0.875rem] [list-style:none]">
             {SECTIONS.map((s) => (
               <li key={s.id}><a href={`#${s.id}`} className="text-muted no-underline hover:text-ink">{s.title}</a></li>
             ))}
           </ul>
         </nav>
         <article>
-          <h1 className="m-0 text-[clamp(30px,4vw,40px)] font-extrabold">Clearback API</h1>
+          <h1 className="m-0 text-[clamp(1.875rem,4vw,2.5rem)] font-extrabold">Clearback API</h1>
           <P>Base URL <M>{B}</M>. All amounts are integers in paise (₹1 = 100). Requests and responses are JSON.</P>
 
           <H id="overview">How it fits</H>
           <Card>
-            <ol className="m-0 grid gap-2 pl-5 text-[15px]">
+            <ol className="m-0 grid gap-2 pl-5 text-[0.9375rem]">
               <li>Your checkout page shows the <b>widget</b> with your publishable key. It calls <M>/v1/quote</M> and gives you a <M>quote_id</M> when the shopper's choice gets an offer.</li>
               <li>When the shopper pays, your server calls <M>/v1/orders</M> with your secret key. Clearback locks the quote, reserves the amount and creates the Razorpay order for the right amount (minus any instant discount).</li>
               <li>Open Razorpay Checkout with that order, exactly as you do today.</li>
@@ -66,7 +66,7 @@ export default function Docs() {
     key: "cb_pk_…",          // required
     amount: 89800,           // required, paise
     customerId: "cust_42",   // optional; enables first-time and per-customer rules
-    accent: "#2347E8",       // optional
+    accent: "#1D3FE0",       // optional
     onQuote(q) {},           // q.quote_id is set when the chosen method gets an offer
     onNudge(addAmount) {},   // shopper tapped "Add ₹X more"
   });
@@ -149,7 +149,7 @@ const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));`}</Co
 
           <H id="statuses">Cashback statuses</H>
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-[14px]">
+            <table className="w-full min-w-[32.5rem] border-collapse text-[0.875rem]">
               <tbody>
                 {[
                   ["awaiting_payment", "Order created, quote locked, not paid yet."],

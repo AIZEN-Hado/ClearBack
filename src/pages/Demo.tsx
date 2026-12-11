@@ -54,11 +54,11 @@ export default function Demo() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1120px] px-[18px] py-8">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <main className="mx-auto max-w-[var(--wrap)] px-[var(--gutter)] py-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Eyebrow>Live demo · sample store · no real money</Eyebrow>
-            <h1 className="mt-2 text-[clamp(28px,4vw,38px)] font-extrabold">Kettle &amp; Kiln Coffee</h1>
+            <Eyebrow>A sample store on the real API. Payments are simulated, so no money moves.</Eyebrow>
+            <h1 className="mt-2 text-[clamp(1.75rem,4vw,2.375rem)] font-extrabold">Kettle &amp; Kiln Coffee</h1>
           </div>
           <Pill tone="info">Sandbox payments</Pill>
         </div>
@@ -70,29 +70,29 @@ export default function Demo() {
                 <div key={i.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-line py-2.5">
                   <div>
                     <div className="font-semibold">{i.name}</div>
-                    <div className="num text-[13px] text-muted">{inr(i.price)}</div>
+                    <div className="num text-[0.8125rem] text-muted">{inr(i.price)}</div>
                   </div>
-                  <div className="inline-flex items-center rounded-[9px] border border-line">
-                    <button className="h-8 w-8 cursor-pointer text-[18px]" aria-label={`Remove one ${i.name}`} onClick={() => setQty((q) => ({ ...q, [i.id]: Math.max(0, (q[i.id] ?? 0) - 1) }))}>−</button>
-                    <span className="num min-w-[22px] text-center">{qty[i.id] ?? 0}</span>
-                    <button className="h-8 w-8 cursor-pointer text-[18px]" aria-label={`Add one ${i.name}`} onClick={() => setQty((q) => ({ ...q, [i.id]: (q[i.id] ?? 0) + 1 }))}>+</button>
+                  <div className="inline-flex items-center rounded-[0.5625rem] border border-line">
+                    <button className="h-8 w-8 cursor-pointer text-[1.125rem]" aria-label={`Remove one ${i.name}`} onClick={() => setQty((q) => ({ ...q, [i.id]: Math.max(0, (q[i.id] ?? 0) - 1) }))}>−</button>
+                    <span className="num min-w-[1.375rem] text-center">{qty[i.id] ?? 0}</span>
+                    <button className="h-8 w-8 cursor-pointer text-[1.125rem]" aria-label={`Add one ${i.name}`} onClick={() => setQty((q) => ({ ...q, [i.id]: (q[i.id] ?? 0) + 1 }))}>+</button>
                   </div>
-                  <div className="num min-w-[72px] text-right">{inr(i.price * (qty[i.id] ?? 0))}</div>
+                  <div className="num min-w-[4.5rem] text-right">{inr(i.price * (qty[i.id] ?? 0))}</div>
                 </div>
               ))}
             </div>
             <div className="flex justify-between pt-3 font-semibold"><span>Order total</span><span className="num">{inr(total)}</span></div>
-            <p className="mb-0 mt-4 text-[13px] text-muted">This store runs three offers: 10% cashback on HDFC credit cards (min ₹500), ₹50 on a first UPI payment, and 5% off instantly on ICICI debit cards (min ₹1,000). Switch methods in the widget to see each one checked.</p>
+            <p className="mb-0 mt-4 text-[0.8125rem] text-muted">This store runs three offers: 10% cashback on HDFC credit cards (min ₹500), ₹50 on a first UPI payment, and 5% off instantly on ICICI debit cards (min ₹1,000). Switch methods in the widget to see each one checked.</p>
           </Card>
-          <div className="grid gap-3.5 md:sticky md:top-[76px]">
+          <div className="grid gap-3.5 md:sticky md:top-[4.75rem]">
             {key && total > 0 ? (
               <ClearbackWidget publishableKey={key} amount={total} onQuote={setQuote} onNudge={addCheapestFor} />
             ) : total === 0 ? (
               <Card><p className="m-0 text-muted">Add an item to see offers.</p></Card>
             ) : (
-              <Card className="grid h-[220px] place-items-center"><Spinner /></Card>
+              <Card className="grid h-[13.75rem] place-items-center"><Spinner /></Card>
             )}
-            <label className="flex items-center gap-2 text-[14px] text-muted">
+            <label className="flex items-center gap-2 text-[0.875rem] text-muted">
               <input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} />
               Simulate the bank missing the credit date
             </label>
@@ -100,7 +100,7 @@ export default function Demo() {
             {paidNoOffer ? (
               <Card><b>Payment successful.</b> <span className="text-muted">No offer applied, and the shopper knew that before paying.</span></Card>
             ) : (
-              <Button variant="primary" className="w-full py-3.5 text-[16px]" disabled={busy || total === 0} onClick={onPay}>
+              <Button variant="primary" className="w-full py-3.5 text-[1rem]" disabled={busy || total === 0} onClick={onPay}>
                 {busy ? "Paying…" : best ? (best.type === "instant" ? `Pay ${inr(charge)} · ${inr(best.amount)} off` : `Pay ${inr(total)} · lock ${inr(best.amount)} cashback`) : `Pay ${inr(total)}`}
               </Button>
             )}

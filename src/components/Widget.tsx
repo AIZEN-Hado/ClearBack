@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useAction } from "convex/react";
+import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
 import { mountWidget, type WidgetHandle, type WidgetQuote } from "../widget/core";
-import { CONVEX_SITE_URL } from "../lib";
+import { CONVEX_URL, PUBLIC_API } from "../lib";
 
 export function ClearbackWidget(props: { publishableKey: string; amount: number; customerId?: string; onQuote?: (q: WidgetQuote | null) => void; onNudge?: (add: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -15,7 +15,7 @@ export function ClearbackWidget(props: { publishableKey: string; amount: number;
       key: props.publishableKey,
       amount: props.amount,
       customerId: props.customerId,
-      apiBase: CONVEX_SITE_URL,
+      apiBase: PUBLIC_API, // same origin on prod (Worker proxies /v1), so no CORS preflight
       onQuote: (q) => cb.current.onQuote?.(q),
       onNudge: (a) => cb.current.onNudge?.(a),
     });
@@ -25,16 +25,16 @@ export function ClearbackWidget(props: { publishableKey: string; amount: number;
   useEffect(() => {
     handle.current?.update({ amount: props.amount, customerId: props.customerId ?? "" });
   }, [props.amount, props.customerId]);
-  return <div ref={ref} />;
+  return <div ref={ref} style={{ "--cb-size": "0.9375rem", "--cb-font": "var(--font-sans)" } as React.CSSProperties} />;
 }
 
 let demoKeyPromise: Promise<string> | null = null;
 export function useDemoKey(): string | null {
-  const bootstrap = useAction(api.demo.bootstrap);
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => {
-    demoKeyPromise ??= bootstrap({}).then((r) => r.publishableKey);
+    // Plain HTTP, not the websocket client: that waits for the auth session and delayed the demo by ~6s.
+    demoKeyPromise ??= new ConvexHttpClient(CONVEX_URL).action(api.demo.bootstrap, {}).then((r) => r.publishableKey);
     demoKeyPromise.then(setKey).catch(() => (demoKeyPromise = null));
-  }, [bootstrap]);
+  }, []);
   return key;
 }

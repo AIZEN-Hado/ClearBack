@@ -104,21 +104,21 @@ export default function TestCheckout({ merchant }: { merchant: Merchant }) {
         <div className="grid gap-4">
           <Card>
             <Eyebrow>Pay</Eyebrow>
-            <div className="mt-2 text-[15px]">
+            <div className="mt-2 text-[0.9375rem]">
               {best ? (
                 <>Locks <b>{inr(best.amount)}</b> {best.type === "instant" ? "off this order" : `cashback, due within ${best.credit_within_days} day${best.credit_within_days === 1 ? "" : "s"}`}.</>
               ) : (
                 <span className="text-muted">Pick a payment method that gets an offer to enable payment.</span>
               )}
             </div>
-            <label className="mt-3 flex items-center gap-2 text-[14px] text-muted"><input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} /> Sandbox: simulate the bank missing the credit date</label>
+            <label className="mt-3 flex items-center gap-2 text-[0.875rem] text-muted"><input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} /> Sandbox: simulate the bank missing the credit date</label>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="primary" disabled={!best || busy} onClick={() => run("sandbox")}>Pay in sandbox</Button>
               <Button disabled={!best || busy || !merchant.razorpay} onClick={() => run("razorpay")}>
                 Pay with Razorpay Checkout {merchant.razorpay ? <Pill tone={merchant.razorpay.mode === "live" ? "bad" : "warn"}>{merchant.razorpay.mode}</Pill> : null}
               </Button>
             </div>
-            {!merchant.razorpay ? <p className="mb-0 mt-2 text-[13px] text-muted"><Link to="/app/developers">Connect Razorpay test keys</Link> to pay through real Razorpay Checkout.</p> : merchant.razorpay.mode === "live" ? <p className="mb-0 mt-2 text-[13px] text-bad">Live keys: this charges a real card.</p> : null}
+            {!merchant.razorpay ? <p className="mb-0 mt-2 text-[0.8125rem] text-muted"><Link to="/app/developers">Connect Razorpay test keys</Link> to pay through real Razorpay Checkout.</p> : merchant.razorpay.mode === "live" ? <p className="mb-0 mt-2 text-[0.8125rem] text-bad">Live keys: this charges a real card.</p> : null}
             <div className="mt-2"><ErrorNote>{err}</ErrorNote></div>
           </Card>
           {lastId ? <LastPayment code={lastId} /> : null}

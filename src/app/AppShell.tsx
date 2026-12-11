@@ -65,17 +65,17 @@ function Layout({ merchant, children }: { merchant: Merchant; children: React.Re
   const viewer = useQuery(api.users.viewer);
   const { signOut } = useAuthActions();
   const link = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-[9px] px-3 py-2 text-[14px] font-semibold no-underline ${isActive ? "bg-ink text-paper" : "text-muted hover:text-ink"}`;
+    `whitespace-nowrap rounded-[0.5625rem] px-3 py-2 text-[0.875rem] font-semibold no-underline ${isActive ? "bg-ink text-paper" : "text-muted hover:text-ink"}`;
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-4 gap-y-2 px-[18px] py-2.5">
+        <div className="mx-auto flex max-w-[var(--wrap)] flex-wrap items-center gap-x-4 gap-y-2 px-[var(--gutter)] py-2.5">
           <Link to="/" className="text-ink no-underline"><Logo /></Link>
-          <span className="truncate text-[14px] text-muted">{merchant.name}</span>
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${merchant.razorpay ? (merchant.razorpay.mode === "live" ? "bg-good-soft text-good" : "bg-warn-soft text-warn") : "bg-paper text-muted ring-1 ring-line"}`}>
+          <span className="truncate text-[0.875rem] text-muted">{merchant.name}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${merchant.razorpay ? (merchant.razorpay.mode === "live" ? "bg-good-soft text-good" : "bg-warn-soft text-warn") : "bg-paper text-muted ring-1 ring-line"}`}>
             {merchant.razorpay ? `Razorpay ${merchant.razorpay.mode}` : "Sandbox only"}
           </span>
-          <div className="ml-auto flex items-center gap-2 text-[13px] text-muted">
+          <div className="ml-auto flex items-center gap-2 text-[0.8125rem] text-muted">
             {viewer?.username ? <span className="hidden sm:inline">@{viewer.username}</span> : null}
             <Button size="sm" variant="ghost" onClick={() => void signOut()}>Sign out</Button>
           </div>
@@ -86,7 +86,7 @@ function Layout({ merchant, children }: { merchant: Merchant; children: React.Re
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-[1180px] px-[18px] pb-16 pt-6">{children}</main>
+      <main className="mx-auto max-w-[var(--wrap)] px-[var(--gutter)] pb-16 pt-6">{children}</main>
     </div>
   );
 }
@@ -99,10 +99,10 @@ function Onboard({ onDone }: { onDone: (secret: string) => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <main className="mx-auto grid max-w-[480px] gap-4 px-[18px] py-12">
+    <main className="mx-auto grid max-w-[30rem] gap-4 px-[var(--gutter)] py-12">
       <Logo />
       <div>
-        <h1 className="m-0 text-[30px] font-extrabold">Set up your store</h1>
+        <h1 className="m-0 text-[1.875rem] font-extrabold">Set up your store</h1>
         <p className="mb-0 mt-2 text-muted">We'll create your API keys and three example offers (paused) so you can try everything in the sandbox straight away.</p>
       </div>
       <Card>
@@ -136,10 +136,10 @@ function Onboard({ onDone }: { onDone: (secret: string) => void }) {
 function SecretOnce({ secret, onClose }: { secret: string; onClose: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="sk-title" className="fixed inset-0 z-50 grid place-items-center bg-[rgba(5,10,18,.55)] p-4">
-      <div className="grid w-full max-w-[520px] gap-3 rounded-[16px] border border-line bg-surface p-5">
-        <h2 id="sk-title" className="m-0 text-[22px] font-bold">Your secret API key</h2>
-        <p className="m-0 text-[14px] text-muted">Copy it now and store it on your server. It's shown only once. Never put it in browser code.</p>
-        <code className="block break-all rounded-[10px] bg-paper p-3 font-mono text-[13px]">{secret}</code>
+      <div className="grid w-full max-w-[32.5rem] gap-3 rounded-[1rem] border border-line bg-surface p-5">
+        <h2 id="sk-title" className="m-0 text-[1.375rem] font-bold">Your secret API key</h2>
+        <p className="m-0 text-[0.875rem] text-muted">Copy it now and store it on your server. It's shown only once. Never put it in browser code.</p>
+        <code className="block break-all rounded-[0.625rem] bg-paper p-3 font-mono text-[0.8125rem]">{secret}</code>
         <div className="flex gap-2"><CopyButton text={secret} label="Copy key" /><Button variant="primary" onClick={onClose}>I've saved it</Button></div>
       </div>
     </div>
@@ -150,8 +150,8 @@ export function PageTitle({ eyebrow, title, children }: { eyebrow?: string; titl
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        {eyebrow ? <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{eyebrow}</div> : null}
-        <h1 className="m-0 mt-1 text-[clamp(26px,3.4vw,32px)] font-extrabold">{title}</h1>
+        {eyebrow ? <div className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-muted">{eyebrow}</div> : null}
+        <h1 className="m-0 mt-1 text-[clamp(1.625rem,3.4vw,2rem)] font-extrabold">{title}</h1>
       </div>
       {children}
     </div>

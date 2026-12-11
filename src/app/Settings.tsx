@@ -19,7 +19,7 @@ export default function Settings({ merchant }: { merchant: Merchant }) {
   return (
     <>
       <PageTitle eyebrow="Settings" title="Store settings" />
-      <Card className="max-w-[640px]">
+      <Card className="max-w-[40rem]">
         <form
           className="grid gap-4"
           onSubmit={async (e) => {
@@ -43,7 +43,7 @@ export default function Settings({ merchant }: { merchant: Merchant }) {
           <Field label="Payout delay (hours)" htmlFor="s_delay" hint="Wait this long after payment before paying cashback, e.g. to cover a return window. Always before the credit-by date."><Input id="s_delay" type="number" min={0} max={720} value={delay} onChange={(e) => setDelay(e.target.value)} /></Field>
           <Field label="Webhook URL (optional)" htmlFor="s_hook" hint="https:// endpoint that receives cashback status changes."><Input id="s_hook" type="url" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="https://yourstore.in/webhooks/clearback" /></Field>
           <ErrorNote>{err}</ErrorNote>
-          <div className="flex items-center gap-3"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button>{saved ? <span role="status" className="text-[14px] text-good">Saved</span> : null}</div>
+          <div className="flex items-center gap-3"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button>{saved ? <span role="status" className="text-[0.875rem] text-good">Saved</span> : null}</div>
         </form>
       </Card>
     </>
