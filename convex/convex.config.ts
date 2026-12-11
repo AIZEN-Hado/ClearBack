@@ -7,9 +7,9 @@ import rateLimiter from "@convex-dev/rate-limiter/convex.config.js";
 
 const app = defineApp({
   env: {
-    // Origin of the frontend, e.g. https://fizzmoth.dev. Comma-separated for several.
+    // Origin of the frontend, e.g. https://clearback.fizzmoth.dev. Comma-separated for several.
     SITE_URL: v.optional(v.string()),
-    // Domain the passkeys belong to, e.g. fizzmoth.dev.
+    // Domain the passkeys belong to, e.g. clearback.fizzmoth.dev.
     RP_ID: v.optional(v.string()),
     // Base64 of 32 random bytes. Encrypts merchants' Razorpay secrets at rest.
     ENCRYPTION_KEY: v.optional(v.string()),

@@ -9,6 +9,6 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/v1/*", "/webhooks/*"]
   },
-  "routes": [{ "pattern": "fizzmoth.dev", "custom_domain": true }],
+  "routes": [{ "pattern": "clearback.fizzmoth.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }

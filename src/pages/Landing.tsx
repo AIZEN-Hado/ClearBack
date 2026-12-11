@@ -35,7 +35,7 @@ const STEPS = [
 
 const SNIPPET = `<!-- 1. Show exact offers on your checkout page -->
 <div id="offers"></div>
-<script src="https://fizzmoth.dev/widget.js"></script>
+<script src="https://clearback.fizzmoth.dev/widget.js"></script>
 <script>
   const w = Clearback.mount("#offers", {
     key: "cb_pk_…", amount: 89800, customerId: "cust_42",
@@ -44,7 +44,7 @@ const SNIPPET = `<!-- 1. Show exact offers on your checkout page -->
 </script>
 
 // 2. On your server: lock the quote and get a Razorpay order
-const res = await fetch("https://fizzmoth.dev/v1/orders", {
+const res = await fetch("https://clearback.fizzmoth.dev/v1/orders", {
   method: "POST",
   headers: { Authorization: "Bearer cb_sk_…" },
   body: JSON.stringify({ quote_id }),

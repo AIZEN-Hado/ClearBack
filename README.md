@@ -4,7 +4,7 @@
 
 Indian checkouts advertise "up to 10% cashback*" and hide the conditions in T&C. "Promised cashback/gift not provided" is the second-largest grievance category the National Consumer Helpline lists for NPCI's digital payment modes. Clearback replaces the "up to" banner with the real rupee amount for *this* cart, *this* customer and *this* card, and turns the promise into something enforced by software.
 
-Live: **https://fizzmoth.dev** · Demo store: **https://fizzmoth.dev/demo** · API docs: **https://fizzmoth.dev/docs**
+Live: **https://clearback.fizzmoth.dev** · Demo store: **https://clearback.fizzmoth.dev/demo** · API docs: **https://clearback.fizzmoth.dev/docs**
 
 ## What it does
 
@@ -19,7 +19,7 @@ Live: **https://fizzmoth.dev** · Demo store: **https://fizzmoth.dev/demo** · A
 ## Architecture
 
 ```
-Browser ──► fizzmoth.dev (Cloudflare Worker + static assets)
+Browser ──► clearback.fizzmoth.dev (Cloudflare Worker + static assets)
               ├─ /            React app (landing, demo store, docs, dashboard)
               ├─ /widget.js   embeddable checkout widget (Shadow DOM, no deps)
               └─ /v1/*, /webhooks/*  ──proxy──► Convex HTTP actions
@@ -51,13 +51,13 @@ npm test                # backend tests (convex-test, in-memory)
 ## Deploying (Cloudflare + Convex)
 
 1. **Convex:** create a project, then in *Settings → Environment variables* (production) set
-   `SITE_URL=https://fizzmoth.dev`, `RP_ID=fizzmoth.dev` and `ENCRYPTION_KEY` (base64 of 32 random bytes).
+   `SITE_URL=https://clearback.fizzmoth.dev`, `RP_ID=clearback.fizzmoth.dev` and `ENCRYPTION_KEY` (base64 of 32 random bytes).
    Generate a **production deploy key** in *Settings → URL & Deploy Key*.
 2. **Cloudflare:** *Workers & Pages → Create → Import a repository*, choose this repo, then set
    - Build command: `npm run deploy:build`
    - Deploy command: `npx wrangler deploy`
    - Build variable (secret): `CONVEX_DEPLOY_KEY`
-   `wrangler.jsonc` attaches the `fizzmoth.dev` custom domain on deploy.
+   `wrangler.jsonc` attaches the `clearback.fizzmoth.dev` custom domain on deploy.
 3. **Razorpay:** sign in to the dashboard at `/app/developers`, paste test API keys and add the webhook URL shown there.
 
 ## Tests

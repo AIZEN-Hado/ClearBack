@@ -21,23 +21,23 @@ credit-by deadline, with automatic late compensation. See README.md.
 - Not yet verified: running against a real Convex deployment, passkey sign-in in a browser, the
   Cloudflare deploy, a real Razorpay test-mode payment.
 
-## Deploy to fizzmoth.dev (production)
+## Deploy to clearback.fizzmoth.dev (production)
 
 1. `npm install`
 2. `npx convex dev` — log in, create the project `clearback`, let it push and regenerate `_generated/`.
    Fix anything it reports, run `npm test`, then stop it.
 3. Set production env vars **before anyone signs up** (passkeys are bound to RP_ID):
    ```
-   npx convex env set --prod SITE_URL https://fizzmoth.dev
-   npx convex env set --prod RP_ID fizzmoth.dev
+   npx convex env set --prod SITE_URL https://clearback.fizzmoth.dev
+   npx convex env set --prod RP_ID clearback.fizzmoth.dev
    npx convex env set --prod ENCRYPTION_KEY "$(openssl rand -base64 32)"
    ```
    (On Windows without openssl: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.)
    Never change ENCRYPTION_KEY later: it decrypts stored Razorpay secrets.
 4. `npm run deploy:build` — pushes Convex to prod and builds `dist/` with the prod URL.
 5. `npx wrangler login`, then `npx wrangler deploy`. `wrangler.jsonc` attaches the custom domain
-   `fizzmoth.dev`; if the zone already has A/AAAA/CNAME records at the apex, remove them first.
-6. Smoke test: `curl https://fizzmoth.dev/v1/health`, open `/demo`, pay in the sandbox, check `/track/...`.
+   `clearback.fizzmoth.dev`; if the zone already has a DNS record for `clearback`, remove it first.
+6. Smoke test: `curl https://clearback.fizzmoth.dev/v1/health`, open `/demo`, pay in the sandbox, check `/track/...`.
    Sign up at `/signin`, onboard, run Test checkout.
 
 Optional auto-deploy: in Cloudflare, Workers & Pages → the `clearback` Worker → Settings → Builds → connect
