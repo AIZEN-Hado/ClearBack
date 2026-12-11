@@ -1,0 +1,36 @@
+{
+  "name": "clearback",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "dev:backend": "convex dev",
+    "build": "vite build && vite build --config vite.widget.config.ts && node scripts/ascii-widget.mjs && node scripts/gen-worker-env.mjs",
+    "typecheck": "tsc -p . && tsc -p convex",
+    "test": "vitest run",
+    "deploy:build": "convex deploy --cmd \"npm run build\" --cmd-url-env-var-name VITE_CONVEX_URL",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/rate-limiter": "^0.4.3",
+    "convex": "^1.51.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "convex-test": "^0.0.76",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "type": "module",
+  "private": true
+}
