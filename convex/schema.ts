@@ -18,7 +18,24 @@ export const vCashbackStatus = v.union(
   v.literal("compensated"), // paid late, with bonus
   v.literal("released"), // order never paid; reservation returned to budget
   v.literal("failed"), // could not pay; needs attention
+  v.literal("ineligible"), // paid with a method the offer doesn't cover, or over the per-customer limit
+  v.literal("reversed"), // order returned before the cashback was paid
 );
+export const vEnv = v.union(v.literal("live"), v.literal("test"), v.literal("sandbox"));
+export const vPurpose = v.union(v.literal("cashback"), v.literal("bonus"));
+/** Roles below the owner. What each can do is in lib/access.ts. */
+export const vRole = v.union(v.literal("admin"), v.literal("finance"), v.literal("viewer"));
+export const vTerms = v.object({
+  title: v.string(),
+  valueType: v.union(v.literal("percent"), v.literal("flat")),
+  value: v.number(),
+  cap: v.number(),
+  minOrder: v.number(),
+  method: vMethodType,
+  issuers: v.array(v.string()),
+  cardType: v.union(vCardType, v.null()),
+  slaDays: v.number(),
+});
 
 export default defineSchema({
   users: defineTable({}),
@@ -145,8 +162,32 @@ export default defineSchema({
     lastError: v.union(v.string(), v.null()),
     /** Sandbox only: simulate the bank failing so the deadline is missed. */
     simulateBankDelay: v.boolean(),
+
+    // Everything below is optional because records made before it exist without it.
+    /** live / test Razorpay keys, or sandbox. */
+    env: v.optional(vEnv),
+    /** Offer terms frozen at lock. */
+    terms: v.optional(vTerms),
+    /** The cashback and the late bonus are two separate refunds, each with its own state. */
+    cashbackRefundId: v.optional(v.union(v.string(), v.null())),
+    cashbackSettledAt: v.optional(v.number()),
+    bonusRefundId: v.optional(v.union(v.string(), v.null())),
+    bonusSettledAt: v.optional(v.number()),
+    /** Part of each refund's idempotency key. Only moves on after a definite failure. */
+    cashbackAttempt: v.optional(v.number()),
+    bonusAttempt: v.optional(v.number()),
+    /** Failures in a row since the last success or manual retry. */
+    failures: v.optional(v.number()),
+    /** Refunds the store itself made on this order. */
+    storeRefunds: v.optional(v.array(v.object({ id: v.string(), amount: v.number() }))),
+    /** Set when a person should look at this even though the money is settled. */
+    flag: v.optional(v.string()),
   })
     .index("by_merchant", ["merchantId"])
+    .index("by_merchant_env", ["merchantId", "env"])
+    .index("by_merchant_env_status", ["merchantId", "env", "status"])
+    .index("by_merchant_customer", ["merchantId", "customerRef"])
+    .index("by_quote", ["quoteId"])
     .index("by_merchant_status", ["merchantId", "status"])
     .index("by_code", ["code"])
     .index("by_order", ["orderId"])
@@ -163,5 +204,45 @@ export default defineSchema({
     event: v.string(),
     ok: v.boolean(),
     note: v.string(),
+  }).index("by_merchant", ["merchantId"]),
+
+  /** Status updates sent to the merchant's webhook URL, kept for 30 days. */
+  webhookDeliveries: defineTable({
+    merchantId: v.id("merchants"),
+    cashbackId: v.union(v.id("cashbacks"), v.null()),
+    eventId: v.string(),
+    event: v.string(),
+    /** Exact JSON sent, frozen when the event happened. */
+    body: v.string(),
+    status: v.union(v.literal("pending"), v.literal("delivered"), v.literal("failed")),
+    attempts: v.number(),
+    lastResult: v.union(v.string(), v.null()),
+  }).index("by_merchant", ["merchantId"]),
+
+  members: defineTable({
+    merchantId: v.id("merchants"),
+    userId: v.id("users"),
+    role: vRole,
+  })
+    .index("by_user", ["userId"])
+    .index("by_merchant", ["merchantId"]),
+
+  invites: defineTable({
+    merchantId: v.id("merchants"),
+    role: vRole,
+    /** Who it's for, as typed by the person inviting. */
+    label: v.string(),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_hash", ["tokenHash"])
+    .index("by_merchant", ["merchantId"]),
+
+  /** Who changed what. Never edited or shown outside the store. */
+  auditLogs: defineTable({
+    merchantId: v.id("merchants"),
+    userId: v.union(v.id("users"), v.null()),
+    action: v.string(),
+    summary: v.string(),
   }).index("by_merchant", ["merchantId"]),
 });

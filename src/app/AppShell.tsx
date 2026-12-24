@@ -11,6 +11,8 @@ import Payments from "./Payments";
 import TestCheckout from "./TestCheckout";
 import Developers from "./Developers";
 import Settings from "./Settings";
+import Team from "./Team";
+import { can, type Permission } from "../../convex/lib/roles";
 
 export type Merchant = NonNullable<ReturnType<typeof useMerchant>>;
 export function useMerchant() {
@@ -42,23 +44,25 @@ function Gate() {
       <Routes>
         <Route index element={<Overview merchant={m} />} />
         <Route path="offers" element={<Offers merchant={m} />} />
-        <Route path="payments" element={<Payments />} />
-        <Route path="test" element={<TestCheckout merchant={m} />} />
-        <Route path="developers" element={<Developers merchant={m} onSecret={setNewSecret} />} />
-        <Route path="settings" element={<Settings merchant={m} />} />
+        <Route path="payments" element={<Payments merchant={m} />} />
+        {can(m.role, "test") ? <Route path="test" element={<TestCheckout merchant={m} />} /> : null}
+        {can(m.role, "team") ? <Route path="team" element={<Team merchant={m} />} /> : null}
+        {can(m.role, "developers") ? <Route path="developers" element={<Developers merchant={m} onSecret={setNewSecret} />} /> : null}
+        {can(m.role, "settings") ? <Route path="settings" element={<Settings merchant={m} />} /> : null}
         <Route path="*" element={<Navigate to="/app" replace />} />
       </Routes>
     </Layout>
   );
 }
 
-const NAV = [
-  { to: "/app", label: "Overview", end: true },
-  { to: "/app/offers", label: "Offers" },
-  { to: "/app/payments", label: "Payments" },
-  { to: "/app/test", label: "Test checkout" },
-  { to: "/app/developers", label: "Developers" },
-  { to: "/app/settings", label: "Settings" },
+const NAV: { to: string; label: string; end?: boolean; needs: Permission }[] = [
+  { to: "/app", label: "Overview", end: true, needs: "view" },
+  { to: "/app/offers", label: "Offers", needs: "view" },
+  { to: "/app/payments", label: "Payments", needs: "view" },
+  { to: "/app/test", label: "Test checkout", needs: "test" },
+  { to: "/app/team", label: "Team", needs: "team" },
+  { to: "/app/developers", label: "Developers", needs: "developers" },
+  { to: "/app/settings", label: "Settings", needs: "settings" },
 ];
 
 function Layout({ merchant, children }: { merchant: Merchant; children: React.ReactNode }) {
@@ -76,11 +80,11 @@ function Layout({ merchant, children }: { merchant: Merchant; children: React.Re
             {merchant.razorpay ? `Razorpay ${merchant.razorpay.mode}` : "Sandbox only"}
           </span>
           <div className="ml-auto flex items-center gap-2 text-[0.8125rem] text-muted">
-            {viewer?.username ? <span className="hidden sm:inline">@{viewer.username}</span> : null}
+            {viewer?.username ? <span className="hidden sm:inline">@{viewer.username}{merchant.role === "owner" ? "" : ` · ${merchant.role}`}</span> : null}
             <Button size="sm" variant="ghost" onClick={() => void signOut()}>Sign out</Button>
           </div>
           <nav className="-mx-1 flex w-full gap-1 overflow-x-auto pb-0.5" aria-label="Dashboard">
-            {NAV.map((n) => (
+            {NAV.filter((n) => can(merchant.role, n.needs)).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={link}>{n.label}</NavLink>
             ))}
           </nav>

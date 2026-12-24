@@ -1,10 +1,11 @@
-import { internalQuery, query } from "./_generated/server";
+import { internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
-import { requireMerchant } from "./lib/access";
+import { audit, requireAccess } from "./lib/access";
+import { apiCashback } from "./lib/records";
 import { offerTitle } from "./lib/engine";
-import { vCashbackStatus, vMethod } from "./schema";
+import { vCashbackStatus, vEnv, vMethod } from "./schema";
 
 const vRow = v.object({
   _id: v.id("cashbacks"),
@@ -24,10 +25,19 @@ const vRow = v.object({
   creditedAt: v.union(v.number(), v.null()),
   lastError: v.union(v.string(), v.null()),
   offerTitle: v.string(),
+  chargeAmount: v.number(),
+  capturedAt: v.union(v.number(), v.null()),
+  refundIds: v.array(v.string()),
+  flag: v.union(v.string(), v.null()),
 });
 
-async function row(ctx: { db: any }, c: Doc<"cashbacks">) {
-  const o = (await ctx.db.get(c.offerId)) as Doc<"offers"> | null;
+async function titleOf(ctx: QueryCtx, c: Doc<"cashbacks">) {
+  if (c.terms) return c.terms.title;
+  const o = await ctx.db.get(c.offerId);
+  return o ? offerTitle(o) : "Deleted offer";
+}
+
+async function row(ctx: QueryCtx, c: Doc<"cashbacks">) {
   return {
     _id: c._id,
     _creationTime: c._creationTime,
@@ -45,25 +55,81 @@ async function row(ctx: { db: any }, c: Doc<"cashbacks">) {
     creditBy: c.creditBy,
     creditedAt: c.creditedAt,
     lastError: c.lastError,
-    offerTitle: o ? offerTitle(o) : "Deleted offer",
+    offerTitle: await titleOf(ctx, c),
+    chargeAmount: c.chargeAmount,
+    capturedAt: c.capturedAt,
+    refundIds: c.refundIds,
+    flag: c.flag ?? null,
   };
 }
 
+const vPage = v.object({ page: v.array(vRow), isDone: v.boolean(), continueCursor: v.string(), splitCursor: v.optional(v.union(v.string(), v.null())), pageStatus: v.optional(v.union(v.literal("SplitRecommended"), v.literal("SplitRequired"), v.null())) });
+
 export const list = query({
-  args: { paginationOpts: paginationOptsValidator },
-  returns: v.object({ page: v.array(vRow), isDone: v.boolean(), continueCursor: v.string(), splitCursor: v.optional(v.union(v.string(), v.null())), pageStatus: v.optional(v.union(v.literal("SplitRecommended"), v.literal("SplitRequired"), v.null())) }),
-  handler: async (ctx, { paginationOpts }) => {
-    const m = await requireMerchant(ctx);
-    const res = await ctx.db.query("cashbacks").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).order("desc").paginate(paginationOpts);
+  args: { paginationOpts: paginationOptsValidator, env: vEnv, status: v.optional(vCashbackStatus) },
+  returns: vPage,
+  handler: async (ctx, { paginationOpts, env, status }) => {
+    const { merchant: m } = await requireAccess(ctx, "view");
+    const res = status
+      ? await ctx.db.query("cashbacks").withIndex("by_merchant_env_status", (q) => q.eq("merchantId", m._id).eq("env", env).eq("status", status)).order("desc").paginate(paginationOpts)
+      : await ctx.db.query("cashbacks").withIndex("by_merchant_env", (q) => q.eq("merchantId", m._id).eq("env", env)).order("desc").paginate(paginationOpts);
     return { ...res, page: await Promise.all(res.page.map((c) => row(ctx, c))) };
   },
 });
 
-/** Headline numbers over the latest 1,000 records. */
+/** Exact match on a cashback, order, payment or customer id. */
+export const search = query({
+  args: { text: v.string() },
+  returns: v.array(vRow),
+  handler: async (ctx, args) => {
+    const { merchant: m } = await requireAccess(ctx, "view");
+    const text = args.text.trim();
+    if (!text) return [];
+    const one =
+      (await ctx.db.query("cashbacks").withIndex("by_code", (q) => q.eq("code", text)).unique()) ??
+      (await ctx.db.query("cashbacks").withIndex("by_order", (q) => q.eq("orderId", text)).first()) ??
+      (await ctx.db.query("cashbacks").withIndex("by_payment", (q) => q.eq("paymentId", text)).first());
+    if (one) return one.merchantId === m._id ? [await row(ctx, one)] : [];
+    const theirs = await ctx.db.query("cashbacks").withIndex("by_merchant_customer", (q) => q.eq("merchantId", m._id).eq("customerRef", text)).order("desc").take(50);
+    return await Promise.all(theirs.map((c) => row(ctx, c)));
+  },
+});
+
+/** Rows for a CSV export between two times, oldest first. */
+export const exportPage = query({
+  args: { paginationOpts: paginationOptsValidator, env: vEnv, from: v.number(), to: v.number() },
+  returns: vPage,
+  handler: async (ctx, { paginationOpts, env, from, to }) => {
+    const { merchant: m } = await requireAccess(ctx, "export");
+    const res = await ctx.db
+      .query("cashbacks")
+      .withIndex("by_merchant_env", (q) => q.eq("merchantId", m._id).eq("env", env).gte("_creationTime", from).lt("_creationTime", to))
+      .paginate(paginationOpts);
+    return { ...res, page: await Promise.all(res.page.map((c) => row(ctx, c))) };
+  },
+});
+
+export const recordExport = mutation({
+  args: { env: vEnv, from: v.number(), to: v.number(), rows: v.number() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const { merchant, userId } = await requireAccess(ctx, "export");
+    const d = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    await audit(ctx, merchant._id, userId, "ledger.exported", `Exported ${a.rows} ${a.env} payments from ${d(a.from)} to ${d(a.to - 1)}`);
+    return null;
+  },
+});
+
+const STATS_LIMIT = 4000;
+const DAY_MS = 86400000;
+
+/** Headline numbers for one period. `complete` is false when there were more payments than one query can add up. */
 export const stats = query({
-  args: {},
+  args: { env: vEnv, days: v.union(v.literal(14), v.literal(30), v.literal(90)) },
   returns: v.object({
-    sample: v.number(),
+    payments: v.number(),
+    complete: v.boolean(),
+    sales: v.number(),
     promised: v.number(),
     paid: v.number(),
     settled: v.number(),
@@ -74,26 +140,31 @@ export const stats = query({
     needsAttention: v.number(),
     daily: v.array(v.object({ day: v.string(), promised: v.number(), paid: v.number() })),
   }),
-  handler: async (ctx) => {
-    const m = await requireMerchant(ctx);
-    const rows = await ctx.db.query("cashbacks").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).order("desc").take(1000);
-    const real = rows.filter((r) => r.status !== "awaiting_payment" && r.status !== "released");
+  handler: async (ctx, { env, days: span }) => {
+    const { merchant: m } = await requireAccess(ctx, "view");
+    const now = Date.now();
+    const ist = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const from = Date.parse(`${ist(now - (span - 1) * DAY_MS)}T00:00:00+05:30`);
+    const found = await ctx.db
+      .query("cashbacks")
+      .withIndex("by_merchant_env", (q) => q.eq("merchantId", m._id).eq("env", env).gte("_creationTime", from))
+      .order("desc")
+      .take(STATS_LIMIT + 1);
+    const rows = found.slice(0, STATS_LIMIT);
+    const real = rows.filter((r) => !["awaiting_payment", "released", "ineligible", "reversed"].includes(r.status));
     const settled = real.filter((r) => r.status === "credited" || r.status === "compensated");
     const days: Record<string, { promised: number; paid: number }> = {};
-    const now = Date.now();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(now - i * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      days[d] = { promised: 0, paid: 0 };
-    }
+    for (let i = span - 1; i >= 0; i--) days[ist(now - i * DAY_MS)] = { promised: 0, paid: 0 };
     for (const r of real) {
-      const d = new Date(r._creationTime).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      if (days[d]) {
-        days[d].promised += r.amount;
-        if (r.status === "credited" || r.status === "compensated") days[d].paid += r.amount + r.bonus;
-      }
+      const d = days[ist(r._creationTime)];
+      if (!d) continue;
+      d.promised += r.amount;
+      if (r.status === "credited" || r.status === "compensated") d.paid += r.amount + r.bonus;
     }
     return {
-      sample: rows.length,
+      payments: real.length,
+      complete: found.length <= STATS_LIMIT,
+      sales: real.reduce((s, r) => s + r.chargeAmount, 0),
       promised: real.reduce((s, r) => s + r.amount, 0),
       paid: settled.reduce((s, r) => s + r.amount + r.bonus, 0),
       settled: settled.length,
@@ -101,7 +172,7 @@ export const stats = query({
       compensated: settled.filter((r) => r.status === "compensated").length,
       bonusPaid: settled.reduce((s, r) => s + r.bonus, 0),
       pending: real.filter((r) => r.status === "scheduled" || r.status === "crediting" || r.status === "late").length,
-      needsAttention: real.filter((r) => r.status === "failed").length,
+      needsAttention: rows.filter((r) => r.status === "failed" || r.flag || (r.lastError && ["scheduled", "crediting", "late"].includes(r.status))).length,
       daily: Object.entries(days).map(([day, x]) => ({ day, ...x })),
     };
   },
@@ -111,16 +182,15 @@ const vEvent = v.object({ _creationTime: v.number(), type: v.string(), message: 
 
 export const detail = query({
   args: { cashbackId: v.id("cashbacks") },
-  returns: v.union(v.null(), v.object({ row: vRow, events: v.array(vEvent), refundIds: v.array(v.string()), payoutAt: v.union(v.number(), v.null()), simulateBankDelay: v.boolean() })),
+  returns: v.union(v.null(), v.object({ row: vRow, events: v.array(vEvent), payoutAt: v.union(v.number(), v.null()), simulateBankDelay: v.boolean() })),
   handler: async (ctx, { cashbackId }) => {
-    const m = await requireMerchant(ctx);
+    const { merchant: m } = await requireAccess(ctx, "view");
     const c = await ctx.db.get(cashbackId);
     if (!c || c.merchantId !== m._id) return null;
     const events = await ctx.db.query("cashbackEvents").withIndex("by_cashback", (q) => q.eq("cashbackId", c._id)).take(100);
     return {
       row: await row(ctx, c),
       events: events.map((e) => ({ _creationTime: e._creationTime, type: e.type, message: e.message })),
-      refundIds: c.refundIds,
       payoutAt: c.payoutAt,
       simulateBankDelay: c.simulateBankDelay,
     };
@@ -152,8 +222,7 @@ export const track = query({
     const c = await ctx.db.query("cashbacks").withIndex("by_code", (q) => q.eq("code", code)).unique();
     if (!c) return null;
     const m = await ctx.db.get(c.merchantId);
-    const o = await ctx.db.get(c.offerId);
-    const shown = new Set(["locked", "captured", "credited", "late", "compensated", "credited_late", "bank_delay", "released"]);
+    const shown = new Set(["locked", "captured", "credited", "late", "part_paid", "compensated", "credited_late", "bank_delay", "released", "ineligible", "adjusted", "reversed"]);
     const events = await ctx.db.query("cashbackEvents").withIndex("by_cashback", (q) => q.eq("cashbackId", c._id)).take(100);
     return {
       merchantName: m?.name ?? "Store",
@@ -165,37 +234,12 @@ export const track = query({
       capturedAt: c.capturedAt,
       creditBy: c.creditBy,
       creditedAt: c.creditedAt,
-      offerTitle: o ? offerTitle(o) : "Offer",
+      offerTitle: await titleOf(ctx, c),
       sandbox: c.rail === "sandbox",
       steps: events.filter((e) => shown.has(e.type)).map((e) => ({ _creationTime: e._creationTime, type: e.type, message: e.message })),
     };
   },
 });
-
-/** Same shape as GET /v1/cashbacks/:id. */
-export function apiCashback(c: Doc<"cashbacks">, o: Doc<"offers"> | null) {
-  return {
-    id: c.code,
-    object: "cashback",
-    offer_id: o?.code ?? null,
-    type: c.kind,
-    status: c.status,
-    amount: c.amount,
-    late_bonus: c.bonus,
-    currency: "INR",
-    order_amount: c.orderAmount,
-    charge_amount: c.chargeAmount,
-    customer_id: c.customerRef || null,
-    razorpay_order_id: c.rail === "razorpay" ? c.orderId : null,
-    razorpay_payment_id: c.paymentId,
-    refund_ids: c.refundIds,
-    sandbox: c.rail === "sandbox",
-    captured_at: c.capturedAt,
-    credit_by: c.creditBy,
-    credited_at: c.creditedAt,
-    last_error: c.lastError,
-  };
-}
 
 export const apiGet = internalQuery({
   args: { merchantId: v.id("merchants"), code: v.string() },
@@ -204,17 +248,5 @@ export const apiGet = internalQuery({
     const c = await ctx.db.query("cashbacks").withIndex("by_code", (q) => q.eq("code", code)).unique();
     if (!c || c.merchantId !== merchantId) return null;
     return apiCashback(c, await ctx.db.get(c.offerId));
-  },
-});
-
-export const webhookTarget = internalQuery({
-  args: { cashbackId: v.id("cashbacks") },
-  returns: v.union(v.null(), v.object({ url: v.union(v.string(), v.null()), secret: v.string(), payload: v.any() })),
-  handler: async (ctx, { cashbackId }) => {
-    const c = await ctx.db.get(cashbackId);
-    if (!c) return null;
-    const m = await ctx.db.get(c.merchantId);
-    if (!m) return null;
-    return { url: m.webhookUrl, secret: m.webhookSigningSecret, payload: apiCashback(c, await ctx.db.get(c.offerId)) };
   },
 });

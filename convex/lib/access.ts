@@ -3,6 +3,9 @@ import { ConvexError } from "convex/values";
 import type { ActionCtx, QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { OfferRule } from "./engine";
+import { can, type Permission, type Role } from "./roles";
+
+export { can, type Role };
 
 export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<Id<"users">> {
   const userId = await getAuthUserId(ctx);
@@ -10,18 +13,31 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<Id<"user
   return userId;
 }
 
-export async function merchantFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
-  return await ctx.db
+/** The store this user owns or has joined, with their role. A user belongs to one store. */
+export async function membershipFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<{ merchant: Doc<"merchants">; role: Role } | null> {
+  const owned = await ctx.db
     .query("merchants")
     .withIndex("by_owner", (q) => q.eq("ownerId", userId))
     .unique();
+  if (owned) return { merchant: owned, role: "owner" };
+  const m = await ctx.db
+    .query("members")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .unique();
+  const merchant = m ? await ctx.db.get(m.merchantId) : null;
+  return m && merchant ? { merchant, role: m.role } : null;
 }
 
-export async function requireMerchant(ctx: QueryCtx | MutationCtx): Promise<Doc<"merchants">> {
+export async function requireAccess(ctx: QueryCtx | MutationCtx, permission: Permission): Promise<{ merchant: Doc<"merchants">; userId: Id<"users">; role: Role }> {
   const userId = await requireUser(ctx);
-  const m = await merchantFor(ctx, userId);
-  if (!m) throw new ConvexError({ code: "no_merchant", message: "Finish setting up your business first." });
-  return m;
+  const found = await membershipFor(ctx, userId);
+  if (!found) throw new ConvexError({ code: "no_merchant", message: "Finish setting up your business first." });
+  if (!can(found.role, permission)) throw new ConvexError({ code: "forbidden", message: "Your role doesn't allow this. Ask the store's owner or an admin." });
+  return { ...found, userId };
+}
+
+export async function audit(ctx: MutationCtx, merchantId: Id<"merchants">, userId: Id<"users"> | null, action: string, summary: string) {
+  await ctx.db.insert("auditLogs", { merchantId, userId, action, summary });
 }
 
 export function toRule(o: Doc<"offers">): OfferRule {

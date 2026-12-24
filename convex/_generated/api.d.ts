@@ -20,11 +20,17 @@ import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_engine from "../lib/engine.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_razorpay from "../lib/razorpay.js";
+import type * as lib_records from "../lib/records.js";
+import type * as lib_roles from "../lib/roles.js";
+import type * as lib_urls from "../lib/urls.js";
 import type * as merchants from "../merchants.js";
+import type * as migrations from "../migrations.js";
 import type * as offers from "../offers.js";
 import type * as payouts from "../payouts.js";
 import type * as razorpay from "../razorpay.js";
+import type * as team from "../team.js";
 import type * as users from "../users.js";
+import type * as webhooks from "../webhooks.js";
 
 import type {
   ApiFromModules,
@@ -45,11 +51,17 @@ declare const fullApi: ApiFromModules<{
   "lib/engine": typeof lib_engine;
   "lib/limits": typeof lib_limits;
   "lib/razorpay": typeof lib_razorpay;
+  "lib/records": typeof lib_records;
+  "lib/roles": typeof lib_roles;
+  "lib/urls": typeof lib_urls;
   merchants: typeof merchants;
+  migrations: typeof migrations;
   offers: typeof offers;
   payouts: typeof payouts;
   razorpay: typeof razorpay;
+  team: typeof team;
   users: typeof users;
+  webhooks: typeof webhooks;
 }>;
 
 /**

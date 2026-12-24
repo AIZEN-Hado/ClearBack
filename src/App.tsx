@@ -7,6 +7,7 @@ const Demo = lazy(() => import("./pages/Demo"));
 const Docs = lazy(() => import("./pages/Docs"));
 const Track = lazy(() => import("./pages/Track"));
 const SignIn = lazy(() => import("./pages/SignIn"));
+const Join = lazy(() => import("./pages/Join"));
 const AppShell = lazy(() => import("./app/AppShell"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -30,6 +31,7 @@ export function App() {
           <Route path="/docs" element={<Docs />} />
           <Route path="/track/:code" element={<Track />} />
           <Route path="/signin" element={<SignIn />} />
+          <Route path="/join" element={<Join />} />
           <Route path="/app/*" element={<AppShell />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

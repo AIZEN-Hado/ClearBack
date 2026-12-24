@@ -35,8 +35,13 @@ export const deleteAccount = internalMutation({
       for (const r of await ctx.db.query("razorpayAccounts").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
       for (const r of await ctx.db.query("customers").withIndex("by_merchant_ref", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
       for (const r of await ctx.db.query("webhookLogs").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
+      for (const r of await ctx.db.query("webhookDeliveries").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
+      for (const r of await ctx.db.query("members").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
+      for (const r of await ctx.db.query("invites").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
+      for (const r of await ctx.db.query("auditLogs").withIndex("by_merchant", (q) => q.eq("merchantId", m._id)).collect()) await ctx.db.delete(r._id);
       await ctx.db.delete(m._id);
     }
+    for (const r of await ctx.db.query("members").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) await ctx.db.delete(r._id);
     const sessions = await ctx.runQuery(components.auth.public.listSessions, { userId });
     if (sessions.length) await ctx.runMutation(components.auth.public.revokeSessions, { sessionIds: sessions.map((s) => s.sessionId) });
     await ctx.runMutation(components.authPasskey.registration.deleteUser, { userId });

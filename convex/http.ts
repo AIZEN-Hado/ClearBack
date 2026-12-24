@@ -31,7 +31,7 @@ function apiError(status: number, code: string, message: string, extra: Record<s
 function fromConvexError(e: unknown) {
   if (e instanceof ConvexError) {
     const d = e.data as { code?: string; message?: string };
-    const status = d.code === "razorpay_not_connected" ? 409 : d.code?.startsWith("quote_") || d.code === "budget_exhausted" || d.code === "offer_unavailable" ? 409 : 400;
+    const status = d.code === "razorpay_not_connected" ? 409 : d.code?.startsWith("quote_") || ["budget_exhausted", "offer_unavailable", "amount_mismatch", "customer_not_eligible"].includes(d.code ?? "") ? 409 : 400;
     return apiError(status, d.code ?? "error", d.message ?? "Request failed");
   }
   console.error(e);
@@ -55,11 +55,15 @@ async function authenticate(ctx: ActionCtx, req: Request, need: "any" | "secret"
   return { ...found, keyHash };
 }
 
+const tooMany = (retryAfter: number) => apiError(429, "rate_limited", "Too many requests.", { "Retry-After": String(Math.ceil(retryAfter / 1000)) });
+
 async function readJson(req: Request): Promise<any | Response> {
   try {
-    return await req.json();
+    const body = await req.json();
+    if (body === null || typeof body !== "object") throw new Error();
+    return body;
   } catch {
-    return apiError(400, "invalid_json", "Request body must be JSON.");
+    return apiError(400, "invalid_json", "Request body must be a JSON object.");
   }
 }
 
@@ -159,7 +163,9 @@ http.route({
 
 /**
  * POST /v1/orders — lock a quote and create the Razorpay order. Secret key.
- * Body: { quote_id, receipt? }
+ * Body: { quote_id, amount, customer_id?, receipt? }
+ * `amount` is the order total from the merchant's own records. The quote came
+ * through the shopper's browser, so the two must match.
  */
 http.route({
   path: "/v1/orders",
@@ -172,8 +178,12 @@ http.route({
     const body = await readJson(req);
     if (body instanceof Response) return body;
     if (typeof body?.quote_id !== "string") return apiError(400, "missing_quote_id", "`quote_id` is required.");
+    if (!Number.isInteger(body.amount)) return apiError(400, "missing_amount", "`amount` is required: your order total in paise, from your own server. It must match the quote.");
     try {
-      const o = await createOrder(ctx, auth.merchantId, body.quote_id, typeof body.receipt === "string" ? body.receipt : null);
+      const o = await createOrder(ctx, auth.merchantId, body.quote_id, typeof body.receipt === "string" ? body.receipt : null, {
+        amount: body.amount,
+        ...(typeof body.customer_id === "string" && body.customer_id ? { customerRef: body.customer_id.slice(0, 120) } : {}),
+      });
       return json(200, {
         object: "order",
         razorpay_order_id: o.orderId,
@@ -182,6 +192,7 @@ http.route({
         order_amount: o.orderAmount,
         currency: o.currency,
         cashback: { id: o.cashback.id, type: o.cashback.type, amount: o.cashback.amount, credit_within_days: o.cashback.type === "cashback" ? o.cashback.slaDays : 0 },
+        checkout_config: o.checkoutConfig,
       });
     } catch (e) {
       return fromConvexError(e);
@@ -199,6 +210,8 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const auth = await authenticate(ctx, req, "secret");
     if (auth instanceof Response) return auth;
+    const rl = await limits.limit(ctx, "read", { key: auth.keyHash });
+    if (!rl.ok) return tooMany(rl.retryAfter);
     const body = await readJson(req);
     if (body instanceof Response) return body;
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body ?? {};
@@ -222,6 +235,8 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const auth = await authenticate(ctx, req, "secret");
     if (auth instanceof Response) return auth;
+    const rl = await limits.limit(ctx, "read", { key: auth.keyHash });
+    if (!rl.ok) return tooMany(rl.retryAfter);
     const code = decodeURIComponent(new URL(req.url).pathname.split("/").pop() ?? "");
     const c = await ctx.runQuery(internal.ledger.apiGet, { merchantId: auth.merchantId, code });
     if (!c) return apiError(404, "not_found", "No cashback with that id.");
