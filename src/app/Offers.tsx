@@ -7,6 +7,7 @@ import { OfferFacts } from "../components/OfferFacts";
 import { Button, Card, ErrorNote, Eyebrow, Field, Input, Pill, Select, Spinner } from "../components/ui";
 import { errorText, inr } from "../lib";
 import { PageTitle, type Merchant } from "./AppShell";
+import { can } from "../../convex/lib/roles";
 
 type Offer = Doc<"offers">;
 const CARD_BANKS = ["HDFC", "ICICI", "SBI", "AXIS", "KOTAK", "YES", "IDFC", "INDUSIND", "BOB", "AU", "RBL", "AMEX"];
@@ -74,11 +75,12 @@ export default function Offers({ merchant }: { merchant: Merchant }) {
   const [editing, setEditing] = useState<Offer | "new" | null>(null);
   const [err, setErr] = useState("");
   const now = Date.now();
+  const edit = can(merchant.role, "offers");
 
   return (
     <>
       <PageTitle eyebrow="Offers" title="Offers you can stand behind">
-        <Button variant="primary" onClick={() => setEditing("new")}>New offer</Button>
+        {edit ? <Button variant="primary" onClick={() => setEditing("new")}>New offer</Button> : null}
       </PageTitle>
       <ErrorNote>{err}</ErrorNote>
       {editing ? <Editor key={editing === "new" ? "new" : editing._id} merchant={merchant} offer={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
@@ -119,11 +121,11 @@ export default function Offers({ merchant }: { merchant: Merchant }) {
                     <td className="border-b border-line px-2 py-2.5"><Pill tone={g.tone}><span className="num">{l.score}</span> {g.label}</Pill></td>
                     <td className="border-b border-line px-2 py-2.5">{o.status === "live" ? <Pill tone="good">Live</Pill> : <Pill tone="plain">Paused</Pill>}</td>
                     <td className="border-b border-line px-2 py-2.5">
-                      <div className="flex flex-wrap justify-end gap-1.5">
+                      {edit ? <div className="flex flex-wrap justify-end gap-1.5">
                         <Button size="sm" onClick={() => setEditing(o)}>Edit</Button>
                         <Button size="sm" onClick={() => setStatus({ offerId: o._id, status: o.status === "live" ? "paused" : "live" }).catch((e) => setErr(errorText(e)))}>{o.status === "live" ? "Pause" : "Go live"}</Button>
                         <Button size="sm" variant="ghost" onClick={() => setStatus({ offerId: o._id as Id<"offers">, status: "archived" }).catch((e) => setErr(errorText(e)))}>Archive</Button>
-                      </div>
+                      </div> : null}
                     </td>
                   </tr>
                 );

@@ -24,7 +24,7 @@ export function LinkButton({ to, variant = "default", children, className = "" }
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[0.875rem] border border-line bg-surface p-5 shadow-[0_1px_0_var(--line)] ${className}`}>{children}</div>;
+  return <div className={`relative min-w-0 rounded-[0.875rem] border border-line bg-surface p-5 shadow-[0_1px_0_var(--line)] ${className}`}>{children}</div>;
 }
 
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {

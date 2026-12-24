@@ -17,7 +17,7 @@ credit-by deadline, with automatic late compensation. See README.md.
 
 - Written in a sandbox that could not reach Convex or Cloudflare. `convex/_generated/` was generated
   offline with Convex's own templates; the first `npx convex dev` will regenerate it. Commit the result.
-- Verified: `npm test` (9 passing, convex-test), `npm run typecheck`, `npm run build`, widget rendering.
+- Verified: `npm test` (43 passing, convex-test), `npm run typecheck`, `npm run build`, widget rendering.
 - Not yet verified: running against a real Convex deployment, passkey sign-in in a browser, the
   Cloudflare deploy, a real Razorpay test-mode payment.
 
@@ -44,6 +44,16 @@ Optional auto-deploy: in Cloudflare, Workers & Pages → the `clearback` Worker 
 this repo. Build command `npm run deploy:build`, deploy command `npx wrangler deploy`, secret build variable
 `CONVEX_DEPLOY_KEY` (Convex dashboard → Settings → generate a production deploy key).
 
+## Releasing the "company-ready" version over an existing deployment
+
+1. `npx convex dev` once, to regenerate `_generated/` (it was edited by hand offline), then `npm test`.
+2. Deploy as above. New schema fields are optional, so existing data stays valid.
+3. Run `npx convex run --prod migrations:backfillEnv '{"cursor": null}'` once. Older payments don't show in the dashboard until then.
+4. Breaking API change: `POST /v1/orders` now requires `amount` (the merchant's own order total). Tell anyone already integrated.
+5. In each connected Razorpay account, add `refund.created` to the webhook's events.
+6. Make one real test-mode payment and refund. Razorpay's docs say refund idempotency keys aren't confirmed to work in
+   test mode, so this has only been tested against a fake Razorpay.
+
 ## Local development
 
 `npx convex dev` in one terminal, `npm run dev` in another (http://localhost:5173). Passkeys work on
@@ -53,6 +63,8 @@ localhost with the default `SITE_URL`/`RP_ID`.
 
 - Every public Convex function has `args` and `returns` validators; reads go through indexes.
 - External calls (Razorpay, merchant webhooks) live in actions; state changes in internal mutations (`convex/flow.ts`).
+- Permissions: call `requireAccess(ctx, permission)` first; roles are in `convex/lib/roles.ts`. Log changes with `audit(...)`.
+- Never POST a refund outside `pay()` in `convex/payouts.ts`.
 - Errors to clients are `ConvexError({ code, message })`; the HTTP API maps them in `convex/http.ts`.
 - `getAuthUserId` in actions goes through `actionUserId` (`convex/lib/access.ts`) because of a typing mismatch.
 

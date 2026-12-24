@@ -29,11 +29,17 @@ const res = await fetch("${PUBLIC_API}/v1/orders", {
     Authorization: "Bearer " + process.env.CLEARBACK_SECRET_KEY,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ quote_id: req.body.quoteId, receipt: "order_1042" }),
+  body: JSON.stringify({
+    quote_id: req.body.quoteId,
+    amount: cart.totalInPaise,   // from YOUR records, never from the browser
+    customer_id: user.id,
+    receipt: "order_1042",
+  }),
 });
 const order = await res.json();
-// → { razorpay_order_id, razorpay_key_id, amount, cashback: { id, amount, ... } }
-// Open Razorpay Checkout with order.razorpay_order_id as usual.
+// → { razorpay_order_id, razorpay_key_id, amount, cashback, checkout_config }
+// Open Razorpay Checkout with order.razorpay_order_id, and pass
+// config: order.checkout_config so it offers only the quoted method.
 
 // In Razorpay Checkout's handler, verify and start the cashback clock:
 await fetch("${PUBLIC_API}/v1/payments/verify", {
@@ -78,13 +84,7 @@ await fetch("${PUBLIC_API}/v1/payments/verify", {
           <Code>{server}</Code>
         </Card>
       </div>
-      <Card className="mt-4">
-        <h2 className="m-0 text-[1.125rem] font-bold">Webhooks from Clearback</h2>
-        <p className="mb-0 mt-1 text-[0.875rem] text-muted">
-          Set a URL in <Link to="/app/settings">Settings</Link> to get <span className="font-mono">cashback.scheduled</span>, <span className="font-mono">cashback.credited</span>, <span className="font-mono">cashback.sla_breached</span> and <span className="font-mono">cashback.compensated</span>. Each request has a <span className="font-mono">Clearback-Signature: t=…,v1=…</span> header: HMAC-SHA256 of <span className="font-mono">{"`${t}.${body}`"}</span> with this secret.
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2"><code className="break-all rounded-[0.5rem] bg-paper px-2 py-1 font-mono text-[0.8125rem]">{merchant.webhookSigningSecret.slice(0, 12)}…</code><CopyButton text={merchant.webhookSigningSecret} label="Copy secret" /><span className="text-[0.8125rem] text-muted">{merchant.webhookUrl ? `Sending to ${merchant.webhookUrl}` : "No URL set"}</span></div>
-      </Card>
+      <WebhooksCard merchant={merchant} />
     </>
   );
 }
@@ -108,7 +108,7 @@ function RazorpayCard({ merchant, webhookUrl }: { merchant: Merchant; webhookUrl
       </div>
       <ol className="mb-0 mt-3 grid gap-1.5 pl-5 text-[0.875rem]">
         <li>In the Razorpay Dashboard, go to <b>Account &amp; Settings → API Keys</b> and generate a key (start with <b>Test mode</b>).</li>
-        <li>Go to <b>Webhooks → Add new webhook</b>. Use this URL, choose a secret, and tick <span className="font-mono">payment.captured</span>, <span className="font-mono">refund.processed</span> and <span className="font-mono">refund.failed</span>.</li>
+        <li>Go to <b>Webhooks → Add new webhook</b>. Use this URL, choose a secret, and tick <span className="font-mono">payment.captured</span>, <span className="font-mono">refund.created</span>, <span className="font-mono">refund.processed</span> and <span className="font-mono">refund.failed</span>.</li>
       </ol>
       <div className="mt-2 flex flex-wrap items-center gap-2"><code className="break-all rounded-[0.5rem] bg-paper px-2 py-1 font-mono text-[0.7813rem]">{webhookUrl}</code><CopyButton text={webhookUrl} /></div>
       {editing ? (
@@ -139,7 +139,8 @@ function RazorpayCard({ merchant, webhookUrl }: { merchant: Merchant; webhookUrl
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setEditing(true)}>Replace keys</Button>
-          <Button size="sm" variant="danger" onClick={() => void disconnect({})}>Disconnect</Button>
+          <Button size="sm" variant="danger" onClick={() => { setErr(""); disconnect({}).catch((e) => setErr(errorText(e))); }}>Disconnect</Button>
+          <ErrorNote>{err}</ErrorNote>
         </div>
       )}
       {merchant.razorpay ? (
@@ -155,6 +156,43 @@ function RazorpayCard({ merchant, webhookUrl }: { merchant: Merchant; webhookUrl
             </ul>
           )}
         </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function WebhooksCard({ merchant }: { merchant: Merchant }) {
+  const list = useQuery(api.webhooks.list);
+  const test = useMutation(api.webhooks.sendTest);
+  const resend = useMutation(api.webhooks.resend);
+  const roll = useAction(api.webhooks.rollSigningSecret);
+  const [err, setErr] = useState("");
+  const run = (p: Promise<unknown>) => { setErr(""); p.catch((e) => setErr(errorText(e))); };
+  const secret = merchant.webhookSigningSecret ?? "";
+  return (
+    <Card className="mt-4">
+      <h2 className="m-0 text-[1.125rem] font-bold">Webhooks from Clearback</h2>
+      <p className="mb-0 mt-1 text-[0.875rem] text-muted">
+        {merchant.webhookUrl ? <>Status changes are sent to <span className="break-all font-mono">{merchant.webhookUrl}</span>.</> : <>Set a URL in <Link to="/app/settings">Settings</Link> to be told about every status change.</>} Failed deliveries are retried for about 15 hours. <Link to="/docs#webhooks">Events and signature check</Link>
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <code className="break-all rounded-[0.5rem] bg-paper px-2 py-1 font-mono text-[0.8125rem]">{secret.slice(0, 10)}…</code>
+        <CopyButton text={secret} label="Copy signing secret" />
+        <Button size="sm" onClick={() => run(roll({}))}>Replace secret</Button>
+        <Button size="sm" disabled={!merchant.webhookUrl} onClick={() => run(test({}))}>Send a test</Button>
+      </div>
+      <div className="mt-2"><ErrorNote>{err}</ErrorNote></div>
+      {list?.length ? (
+        <ul className="m-0 mt-3 divide-y divide-line p-0 text-[0.8125rem] [list-style:none]">
+          {list.map((d) => (
+            <li key={d._id} className="flex flex-wrap items-center gap-2 py-2">
+              <Pill tone={d.status === "delivered" ? "good" : d.status === "failed" ? "bad" : "info"}>{d.status === "delivered" ? "Delivered" : d.status === "failed" ? "Failed" : d.attempts ? "Retrying" : "Sending"}</Pill>
+              <span className="font-mono">{d.event}</span>
+              <span className="mr-auto text-muted">{d.lastResult ? `${d.lastResult} · ` : ""}{d.attempts} {d.attempts === 1 ? "try" : "tries"} · {ago(d._creationTime)}</span>
+              {d.status !== "pending" ? <Button size="sm" variant="ghost" onClick={() => run(resend({ deliveryId: d._id }))}>Resend</Button> : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
     </Card>
   );

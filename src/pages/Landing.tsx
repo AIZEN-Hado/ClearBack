@@ -33,7 +33,16 @@ const STEPS = [
   { h: "Quote the exact amount", p: "Every live offer is checked against this cart, this customer and their bank, card type, UPI app or wallet. The shopper sees rupees, not a percentage." },
   { h: "Show every condition", p: "Each rule is a visible pass or fail. If only the minimum is missing, the shopper sees “Add ₹102 to get ₹50”." },
   { h: "Lock it on the order", p: "Creating the Razorpay order locks the quote and reserves the money from the offer budget, so it can't run out mid-payment." },
-  { h: "Pay it back on time", p: "Cashback goes back to the shopper's card or UPI as a Razorpay refund. Miss the credit-by date and Clearback pays it with a late bonus." },
+  { h: "Pay it back on time", p: "Cashback goes back to the shopper's card or UPI as a Razorpay refund. If it isn't processed by the credit-by date, Clearback adds a late bonus." },
+];
+
+const CHECKS = [
+  { h: "The right card", p: "After payment, Clearback compares the bank and card type Razorpay reports with what the offer requires. A different card doesn't earn the cashback." },
+  { h: "The right total", p: "Your server confirms the order total, so a quote for a small cart can't be used on a big one." },
+  { h: "Returned orders", p: "Refund an order before its cashback goes out and the cashback is recalculated on what the shopper kept." },
+  { h: "One refund, once", p: "Every payout is checked against Razorpay first, so a timeout or a retry doesn't pay the same cashback twice." },
+  { h: "The right people", p: "Give finance the ledger and exports without the API keys. Changes to offers, keys and settings are logged with a name." },
+  { h: "The books", p: "Search any payment, filter by status, and export a CSV with Razorpay order, payment and refund IDs." },
 ];
 
 const HDFC_OFFER: ComponentProps<typeof OfferFacts>["offer"] = {
@@ -55,10 +64,10 @@ const SNIPPET = `<!-- 1. Show exact offers on your checkout page -->
 const res = await fetch("https://clearback.fizzmoth.dev/v1/orders", {
   method: "POST",
   headers: { Authorization: "Bearer cb_sk_…" },
-  body: JSON.stringify({ quote_id }),
+  body: JSON.stringify({ quote_id, amount: 89800 }), // your own order total
 });
-const { razorpay_order_id, amount } = await res.json();
-// 3. Open Razorpay Checkout with that order as usual.`;
+const { razorpay_order_id, checkout_config } = await res.json();
+// 3. Open Razorpay Checkout with that order and config.`;
 
 const H2 = "m-0 text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.05]";
 
@@ -144,7 +153,7 @@ export function Landing() {
               <ul className="mt-6 grid gap-2 p-0 text-[0.9375rem] [list-style:none]">
                 <li>Amount on this order, cap and minimum in rupees</li>
                 <li>Which bank, card type, UPI or wallet qualifies</li>
-                <li>The credit-by date, and the bonus if it's missed</li>
+                <li>The credit-by date, and that a late one earns a bonus</li>
               </ul>
             </div>
             <div className="text-[1rem]">
@@ -154,6 +163,20 @@ export function Landing() {
         </section>
 
         <section className="border-t border-line">
+          <div className="wrap py-20">
+            <h2 className={`${H2} max-w-[20ch]`}>Checked at every step where money can leak.</h2>
+            <dl className="mt-12 grid gap-x-12 gap-y-8 md:grid-cols-2">
+              {CHECKS.map((c) => (
+                <div key={c.h} className="border-t border-line pt-4">
+                  <dt className="font-display text-[1.1875rem] font-bold">{c.h}</dt>
+                  <dd className="m-0 mt-1.5 max-w-[34rem] text-[0.9375rem] text-muted">{c.p}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="border-t border-line bg-surface">
           <div className="wrap grid gap-12 py-20 lg:grid-cols-[.8fr_1.2fr]">
             <div>
               <h2 className={H2}>An afternoon to integrate</h2>
@@ -166,7 +189,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="border-t border-line bg-surface">
+        <section className="border-t border-line">
           <div className="wrap py-20">
             <h2 className={H2}>Free while in beta</h2>
             <div className="mt-12 grid overflow-hidden rounded-[1rem] border border-line md:grid-cols-3">

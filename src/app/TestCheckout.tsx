@@ -59,6 +59,7 @@ export default function TestCheckout({ merchant }: { merchant: Merchant }) {
           order_id: order.orderId,
           amount: order.amount,
           currency: "INR",
+          config: order.checkoutConfig,
           name: merchant.name,
           description: "Clearback test checkout",
           handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
@@ -129,8 +130,8 @@ export default function TestCheckout({ merchant }: { merchant: Merchant }) {
 }
 
 function LastPayment({ code }: { code: string }) {
-  const rows = useQuery(api.ledger.list, { paginationOpts: { numItems: 10, cursor: null } });
-  const row = rows?.page.find((r) => r.code === code);
+  const rows = useQuery(api.ledger.search, { text: code });
+  const row = rows?.[0];
   if (!row) return null;
-  return <Detail id={row._id as Id<"cashbacks">} />;
+  return <Detail id={row._id as Id<"cashbacks">} canPay />;
 }

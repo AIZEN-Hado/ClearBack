@@ -2,10 +2,12 @@ import { action, internalMutation, internalQuery, mutation, query } from "./_gen
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { merchantFor, requireMerchant, shortId, actionUserId } from "./lib/access";
+import { actionUserId, audit, can, membershipFor, requireAccess, shortId } from "./lib/access";
+import { safeWebhookUrl } from "./lib/urls";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { DAY } from "./lib/engine";
 import type { Id } from "./_generated/dataModel";
+import { vRole } from "./schema";
 
 const vMerchantView = v.object({
   _id: v.id("merchants"),
@@ -15,7 +17,9 @@ const vMerchantView = v.object({
   lateBonus: v.number(),
   payoutDelayHours: v.number(),
   webhookUrl: v.union(v.string(), v.null()),
-  webhookSigningSecret: v.string(),
+  /** Only for roles that manage the integration. */
+  webhookSigningSecret: v.union(v.string(), v.null()),
+  role: v.union(v.literal("owner"), vRole),
   publishableKey: v.union(v.string(), v.null()),
   secretKeyDisplay: v.union(v.string(), v.null()),
   razorpay: v.union(
@@ -24,15 +28,16 @@ const vMerchantView = v.object({
   ),
 });
 
-/** The signed-in user's business, or null if they haven't onboarded. */
+/** The signed-in user's business and their role in it, or null if they haven't onboarded. */
 export const current = query({
   args: {},
   returns: v.union(v.null(), vMerchantView),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
-    const m = await merchantFor(ctx, userId);
-    if (!m) return null;
+    const found = await membershipFor(ctx, userId);
+    if (!found) return null;
+    const { merchant: m, role } = found;
     const pk = await ctx.db
       .query("apiKeys")
       .withIndex("by_merchant_kind", (q) => q.eq("merchantId", m._id).eq("kind", "publishable"))
@@ -52,7 +57,8 @@ export const current = query({
       lateBonus: m.lateBonus,
       payoutDelayHours: m.payoutDelayHours,
       webhookUrl: m.webhookUrl,
-      webhookSigningSecret: m.webhookSigningSecret,
+      webhookSigningSecret: can(role, "developers") ? m.webhookSigningSecret : null,
+      role,
       publishableKey: pk?.publicValue ?? null,
       secretKeyDisplay: sk?.display ?? null,
       razorpay: rzp ? { keyId: rzp.keyId, mode: rzp.mode, verifiedAt: rzp.verifiedAt, lastWebhookAt: rzp.lastWebhookAt } : null,
@@ -116,8 +122,7 @@ export const insertMerchant = internalMutation({
   },
   returns: v.id("merchants"),
   handler: async (ctx, a) => {
-    const existing = await merchantFor(ctx, a.ownerId);
-    if (existing) throw new ConvexError({ code: "exists", message: "You already have a business set up." });
+    if (await membershipFor(ctx, a.ownerId)) throw new ConvexError({ code: "exists", message: "You already belong to a store." });
     const merchantId = await ctx.db.insert("merchants", {
       ownerId: a.ownerId,
       name: a.name,
@@ -159,21 +164,14 @@ export const updateSettings = mutation({
   },
   returns: v.null(),
   handler: async (ctx, a) => {
-    const m = await requireMerchant(ctx);
+    const { merchant: m, userId } = await requireAccess(ctx, "settings");
     const name = a.name.trim();
     if (name.length < 2 || name.length > 60) throw new ConvexError({ code: "invalid", message: "Business name must be 2–60 characters." });
     if (!(a.aovRupees >= 10)) throw new ConvexError({ code: "invalid", message: "Average order value must be at least ₹10." });
     if (!(a.lateBonusRupees >= 0 && a.lateBonusRupees <= 10000)) throw new ConvexError({ code: "invalid", message: "Late bonus must be between ₹0 and ₹10,000." });
     if (!(a.payoutDelayHours >= 0 && a.payoutDelayHours <= 24 * 30)) throw new ConvexError({ code: "invalid", message: "Payout delay must be between 0 and 720 hours." });
-    let url = a.webhookUrl?.trim() || null;
-    if (url) {
-      try {
-        const u = new URL(url);
-        if (u.protocol !== "https:") throw new Error();
-      } catch {
-        throw new ConvexError({ code: "invalid", message: "Webhook URL must be a valid https:// address." });
-      }
-    }
+    const url = a.webhookUrl?.trim() || null;
+    if (url && !safeWebhookUrl(url)) throw new ConvexError({ code: "invalid", message: "Webhook URL must be a public https:// address." });
     await ctx.db.patch(m._id, {
       name,
       aov: Math.round(a.aovRupees * 100),
@@ -181,6 +179,14 @@ export const updateSettings = mutation({
       payoutDelayHours: Math.round(a.payoutDelayHours),
       webhookUrl: url,
     });
+    const changed = [
+      name !== m.name && "name",
+      Math.round(a.aovRupees * 100) !== m.aov && "average order value",
+      Math.round(a.lateBonusRupees * 100) !== m.lateBonus && `late bonus to ₹${a.lateBonusRupees}`,
+      Math.round(a.payoutDelayHours) !== m.payoutDelayHours && `payout delay to ${a.payoutDelayHours} h`,
+      url !== m.webhookUrl && "webhook URL",
+    ].filter(Boolean);
+    if (changed.length) await audit(ctx, m._id, userId, "settings.updated", `Changed ${changed.join(", ")}`);
     return null;
   },
 });
@@ -193,17 +199,16 @@ export const rollSecretKey = action({
     const userId = await actionUserId(ctx);
     if (userId === null) throw new ConvexError({ code: "unauthenticated", message: "Sign in first." });
     const sk = `cb_sk_${randomToken(32)}`;
-    await ctx.runMutation(internal.merchants.replaceSecretKey, { ownerId: userId, hash: await sha256Hex(sk), display: `cb_sk_…${sk.slice(-4)}` });
+    await ctx.runMutation(internal.merchants.replaceSecretKey, { hash: await sha256Hex(sk), display: `cb_sk_…${sk.slice(-4)}` });
     return { secretKey: sk };
   },
 });
 
 export const replaceSecretKey = internalMutation({
-  args: { ownerId: v.id("users"), hash: v.string(), display: v.string() },
+  args: { hash: v.string(), display: v.string() },
   returns: v.null(),
   handler: async (ctx, a) => {
-    const m = await merchantFor(ctx, a.ownerId);
-    if (!m) throw new ConvexError({ code: "no_merchant", message: "Finish setting up your business first." });
+    const { merchant: m, userId } = await requireAccess(ctx, "developers");
     const old = await ctx.db
       .query("apiKeys")
       .withIndex("by_merchant_kind", (q) => q.eq("merchantId", m._id).eq("kind", "secret"))
@@ -211,6 +216,7 @@ export const replaceSecretKey = internalMutation({
       .collect();
     for (const k of old) await ctx.db.patch(k._id, { revokedAt: Date.now() });
     await ctx.db.insert("apiKeys", { merchantId: m._id, kind: "secret", display: a.display, publicValue: null, hash: a.hash, revokedAt: null, lastUsedAt: null });
+    await audit(ctx, m._id, userId, "api_key.rolled", `Replaced the secret API key (now ${a.display})`);
     return null;
   },
 });
@@ -235,8 +241,16 @@ export const byHandle = internalQuery({
   },
 });
 
-export const ownerMerchantId = internalQuery({
-  args: { ownerId: v.id("users") },
+const vPermission = v.union(v.literal("test"), v.literal("developers"));
+
+/** For actions: the user's store, if their role allows `permission`. */
+export const storeFor = internalQuery({
+  args: { userId: v.id("users"), permission: vPermission },
   returns: v.union(v.null(), v.id("merchants")),
-  handler: async (ctx, { ownerId }) => (await merchantFor(ctx, ownerId))?._id ?? null,
+  handler: async (ctx, { userId, permission }) => {
+    const found = await membershipFor(ctx, userId);
+    if (!found) return null;
+    if (!can(found.role, permission)) throw new ConvexError({ code: "forbidden", message: "Your role doesn't allow this. Ask the store's owner or an admin." });
+    return found.merchant._id;
+  },
 });

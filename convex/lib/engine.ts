@@ -313,3 +313,85 @@ export function grade(score: number): { tone: "good" | "warn" | "bad"; label: st
 }
 
 export const DAY = 24 * 60 * 60 * 1000;
+
+// ---------- after payment ----------
+
+/** The parts of an offer frozen when a quote is locked, so later edits can't change a promise already made. */
+export interface LockedTerms {
+  title: string;
+  valueType: "percent" | "flat";
+  value: number;
+  cap: number;
+  minOrder: number;
+  method: MethodType;
+  issuers: string[];
+  cardType: CardType | null;
+  slaDays: number;
+}
+
+export function lockTerms(o: OfferRule): LockedTerms {
+  const { valueType, value, cap, minOrder, method, issuers, cardType, slaDays } = o;
+  return { title: offerTitle(o), valueType, value, cap, minOrder, method, issuers, cardType, slaDays };
+}
+
+/** Razorpay reports banks as 4-character codes; offers use the readable codes in ISSUERS. */
+export const RAZORPAY_BANK: Record<string, string> = {
+  HDFC: "HDFC",
+  ICIC: "ICICI",
+  SBIN: "SBI",
+  UTIB: "AXIS",
+  KKBK: "KOTAK",
+  YESB: "YES",
+  IDFB: "IDFC",
+  INDB: "INDUSIND",
+  BARB: "BOB",
+  AUBL: "AU",
+  RATN: "RBL",
+};
+
+/** What the shopper really paid with, from a Razorpay payment. `null` fields were not reported. */
+export interface ActualMethod {
+  type: string;
+  issuer: string | null;
+  cardType: string | null;
+}
+
+export function actualMethod(p: any): ActualMethod | null {
+  if (!p || typeof p.method !== "string") return null;
+  const bank = (code: unknown) => (typeof code === "string" && code ? (RAZORPAY_BANK[code.toUpperCase().slice(0, 4)] ?? code.toUpperCase()) : null);
+  if (p.method === "card" || p.method === "emi") {
+    const amex = /american express|amex/i.test(String(p.card?.network ?? ""));
+    const t = p.card?.type;
+    return { type: "card", issuer: amex ? "AMEX" : bank(p.card?.issuer), cardType: t === "credit" || t === "debit" || t === "prepaid" ? t : null };
+  }
+  if (p.method === "netbanking") return { type: "netbanking", issuer: bank(p.bank), cardType: null };
+  if (p.method === "wallet") return { type: "wallet", issuer: typeof p.wallet === "string" && p.wallet ? p.wallet.toUpperCase() : null, cardType: null };
+  // The bank behind a UPI ID isn't reported reliably, so it stays unknown.
+  return { type: p.method, issuer: null, cardType: null };
+}
+
+/**
+ * Did the shopper pay the way the offer required? "unknown" means Razorpay
+ * didn't report a detail we needed: the promise is honoured in that case.
+ */
+export function methodVerdict(t: Pick<LockedTerms, "method" | "issuers" | "cardType">, a: ActualMethod | null): "match" | "mismatch" | "unknown" {
+  if (!a) return "unknown";
+  if (a.type !== t.method) return "mismatch";
+  let unknown = false;
+  if (t.issuers.length) {
+    if (!a.issuer) unknown = true;
+    else if (!t.issuers.includes(a.issuer)) return "mismatch";
+  }
+  if (t.method === "card" && t.cardType) {
+    if (!a.cardType) unknown = true;
+    else if (a.cardType !== t.cardType) return "mismatch";
+  }
+  return unknown ? "unknown" : "match";
+}
+
+/** Cashback still owed once `returned` paise of the order has been refunded. Never more than was promised. */
+export function amountAfterReturn(t: Pick<LockedTerms, "valueType" | "value" | "cap" | "minOrder">, orderAmount: number, returned: number, promised: number): number {
+  const kept = orderAmount - returned;
+  if (kept <= 0 || kept < t.minOrder) return 0;
+  return Math.min(promised, kept, rawAmount(t, kept));
+}

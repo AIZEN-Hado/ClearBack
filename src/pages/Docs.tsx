@@ -32,7 +32,7 @@ export default function Docs() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto grid max-w-[var(--wrap)] gap-8 px-[var(--gutter)] py-8 lg:grid-cols-[14rem_1fr]">
+      <main className="mx-auto grid max-w-[var(--wrap)] gap-8 px-[var(--gutter)] py-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="lg:sticky lg:top-[5rem] lg:self-start">
           <Eyebrow>API reference</Eyebrow>
           <ul className="m-0 mt-3 grid gap-1 p-0 text-[0.875rem] [list-style:none]">
@@ -41,7 +41,7 @@ export default function Docs() {
             ))}
           </ul>
         </nav>
-        <article>
+        <article className="min-w-0">
           <h1 className="m-0 text-[clamp(1.875rem,4vw,2.5rem)] font-extrabold">Clearback API</h1>
           <P>Base URL <M>{B}</M>. All amounts are integers in paise (₹1 = 100). Requests and responses are JSON.</P>
 
@@ -49,9 +49,9 @@ export default function Docs() {
           <Card>
             <ol className="m-0 grid gap-2 pl-5 text-[0.9375rem]">
               <li>Your checkout page shows the <b>widget</b> with your publishable key. It calls <M>/v1/quote</M> and gives you a <M>quote_id</M> when the shopper's choice gets an offer.</li>
-              <li>When the shopper pays, your server calls <M>/v1/orders</M> with your secret key. Clearback locks the quote, reserves the amount and creates the Razorpay order for the right amount (minus any instant discount).</li>
+              <li>When the shopper pays, your server calls <M>/v1/orders</M> with your secret key. Clearback locks the quote, reserves the amount and creates the Razorpay order for the right amount (minus any instant discount). Send your own order total so the two can be compared.</li>
               <li>Open Razorpay Checkout with that order, exactly as you do today.</li>
-              <li>Razorpay's <M>payment.captured</M> webhook (or your call to <M>/v1/payments/verify</M>) starts the clock. Clearback pays the cashback as a partial refund on that payment before the credit-by date, and pays it plus your late bonus automatically if the date is missed.</li>
+              <li>Razorpay's <M>payment.captured</M> webhook (or your call to <M>/v1/payments/verify</M>) starts the clock. Clearback pays the cashback as a partial refund on that payment before the credit-by date, and adds your late bonus automatically if the date is missed.</li>
             </ol>
           </Card>
 
@@ -107,9 +107,10 @@ export default function Docs() {
 
           <H id="orders">POST /v1/orders</H>
           <P>Secret key. Locks the quote (it can't change or be reused), reserves the amount from the offer budget, and creates a Razorpay order on your connected account. Unpaid orders release their reservation after 45 minutes.</P>
+          <P><M>amount</M> is required: your order total in paise, from your own database. The quote passes through the shopper's browser, so Clearback refuses the order if the two differ. Send <M>customer_id</M> too; per-customer and first-payment rules are checked again against it. Repeating the call with the same quote returns the same order, so it's safe to retry.</P>
           <Code>{`curl ${B}/v1/orders \\
   -H "Authorization: Bearer cb_sk_…" \\
-  -d '{ "quote_id": "qt_8xQm…", "receipt": "order_1042" }'
+  -d '{ "quote_id": "qt_8xQm…", "amount": 89800, "customer_id": "cust_42", "receipt": "order_1042" }'
 
 {
   "object": "order",
@@ -118,11 +119,13 @@ export default function Docs() {
   "amount": 89800,            // charge this (instant discounts already taken off)
   "order_amount": 89800,
   "currency": "INR",
-  "cashback": { "id": "cb_…", "type": "cashback", "amount": 8980, "credit_within_days": 3 }
+  "cashback": { "id": "cb_…", "type": "cashback", "amount": 8980, "credit_within_days": 3 },
+  "checkout_config": { "display": { … } }
 }`}</Code>
+          <P>Pass <M>checkout_config</M> to Razorpay Checkout as <M>config</M>. It limits checkout to the method the quote is for, so a shopper can't lose the offer by picking another card.</P>
 
           <H id="verify">POST /v1/payments/verify</H>
-          <P>Secret key. Pass the three fields from Razorpay Checkout's <M>handler</M>. Clearback checks the signature and starts the credit-by clock. Optional if you've set up the Razorpay webhook, but it makes the update instant.</P>
+          <P>Secret key. Pass the three fields from Razorpay Checkout's <M>handler</M>. Clearback checks the signature, asks Razorpay which card or bank was used, and starts the credit-by clock. If it wasn't the method the offer needs, the status is <M>ineligible</M>. Optional if you've set up the Razorpay webhook, but it makes the update instant.</P>
           <Code>{`{ "razorpay_order_id": "order_PZ…", "razorpay_payment_id": "pay_PZ…", "razorpay_signature": "…" }`}</Code>
 
           <H id="cashbacks">GET /v1/cashbacks/:id</H>
@@ -130,16 +133,18 @@ export default function Docs() {
   "id": "cb_…", "object": "cashback", "offer_id": "off_k3…", "type": "cashback",
   "status": "credited", "amount": 8980, "late_bonus": 0, "currency": "INR",
   "order_amount": 89800, "charge_amount": 89800, "customer_id": "cust_42",
-  "razorpay_order_id": "order_PZ…", "razorpay_payment_id": "pay_PZ…", "refund_ids": ["rfnd_…"],
+  "razorpay_order_id": "order_PZ…", "razorpay_payment_id": "pay_PZ…", "refund_ids": ["rfnd_…"], "needs_review": null,
   "captured_at": 1797000000000, "credit_by": 1797259200000, "credited_at": 1797000005000
 }`}</Code>
           <P>Shoppers can follow any cashback at <M>{B}/track/&lt;id&gt;</M>.</P>
 
           <H id="razorpay-webhooks">Razorpay webhooks</H>
-          <P>In the Razorpay Dashboard, add a webhook to the URL shown under Dashboard → Developers, with the events <M>payment.captured</M>, <M>refund.processed</M> and <M>refund.failed</M>. Every request is checked against your webhook secret with HMAC-SHA256.</P>
+          <P>In the Razorpay Dashboard, add a webhook to the URL shown under Dashboard → Developers, with the events <M>payment.captured</M>, <M>refund.created</M>, <M>refund.processed</M> and <M>refund.failed</M>. Every request is checked against your webhook secret with HMAC-SHA256. If one goes missing, Clearback asks Razorpay directly before it releases an order or marks a cashback late.</P>
+          <P>Refunding an order yourself is fine. If its cashback hasn't been sent yet, it's recalculated on what the shopper kept, or cancelled if that no longer meets the minimum. Set a payout delay in Settings to cover your return window.</P>
 
           <H id="webhooks">Clearback webhooks</H>
-          <P>Set a URL in Settings to receive <M>cashback.scheduled</M>, <M>cashback.credited</M>, <M>cashback.sla_breached</M> and <M>cashback.compensated</M>. The body is <M>{"{ event, created_at, data }"}</M> where <M>data</M> is the cashback object above.</P>
+          <P>Set a URL in Settings to receive <M>cashback.scheduled</M>, <M>cashback.credited</M>, <M>cashback.sla_breached</M>, <M>cashback.compensated</M>, <M>cashback.adjusted</M>, <M>cashback.reversed</M>, <M>cashback.ineligible</M> and <M>cashback.failed</M>. The body is <M>{"{ id, event, created_at, data }"}</M> where <M>data</M> is the cashback object above, as it was at that moment.</P>
+          <P>Answer with any 2xx within 10 seconds. Otherwise it's sent again after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours, always with the same <M>id</M>, so skip ids you've already handled. You can resend any delivery from Dashboard → Developers.</P>
           <Code>{`// Node: verify Clearback-Signature: t=<unix>,v1=<hex>
 import crypto from "node:crypto";
 const [t, v1] = header.split(",").map((p) => p.split("=")[1]);
@@ -155,11 +160,13 @@ const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));`}</Co
                   ["awaiting_payment", "Order created, quote locked, not paid yet."],
                   ["scheduled", "Paid. Cashback will be refunded to the shopper before credit_by."],
                   ["crediting", "Refund requested from Razorpay, waiting for it to process."],
-                  ["credited", "Paid on time. Instant discounts go straight here at capture."],
+                  ["credited", "Razorpay processed the refund on time. The shopper's bank usually shows it in 5–7 working days. Instant discounts go straight here at capture."],
                   ["late", "credit_by passed. Clearback is paying the cashback plus the late bonus."],
                   ["compensated", "Paid after the deadline, with the bonus."],
                   ["released", "The order wasn't paid; the reservation went back to the budget."],
-                  ["failed", "Couldn't pay automatically. Shown in your dashboard."],
+                  ["failed", "Couldn't pay after repeated tries. Retry it from your dashboard."],
+                  ["ineligible", "Paid with a method the offer doesn't cover, or over the per-customer limit. Nothing is due."],
+                  ["reversed", "The order was returned before the cashback was sent."],
                 ].map(([s, d]) => (
                   <tr key={s}><td className="border-b border-line px-2 py-2 font-mono">{s}</td><td className="border-b border-line px-2 py-2">{d}</td></tr>
                 ))}
@@ -170,7 +177,7 @@ const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));`}</Co
           <H id="errors">Errors</H>
           <Code>{`HTTP 409
 { "error": { "code": "quote_expired", "message": "This quote expired. Request a new one." } }`}</Code>
-          <P>Codes: <M>missing_key</M>, <M>invalid_key</M>, <M>secret_key_required</M>, <M>invalid_amount</M>, <M>invalid_method</M>, <M>quote_not_found</M>, <M>quote_used</M>, <M>quote_expired</M>, <M>budget_exhausted</M>, <M>offer_unavailable</M>, <M>razorpay_not_connected</M>, <M>razorpay_error</M>, <M>bad_signature</M>, <M>rate_limited</M> (with <M>Retry-After</M>).</P>
+          <P>Codes: <M>missing_key</M>, <M>invalid_key</M>, <M>secret_key_required</M>, <M>invalid_amount</M>, <M>missing_amount</M>, <M>amount_mismatch</M>, <M>customer_not_eligible</M>, <M>invalid_method</M>, <M>quote_not_found</M>, <M>quote_used</M>, <M>quote_expired</M>, <M>budget_exhausted</M>, <M>offer_unavailable</M>, <M>razorpay_not_connected</M>, <M>razorpay_error</M>, <M>bad_signature</M>, <M>rate_limited</M> (with <M>Retry-After</M>).</P>
         </article>
       </main>
       <SiteFooter />

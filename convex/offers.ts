@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { requireMerchant, shortId } from "./lib/access";
+import { audit, requireAccess, shortId } from "./lib/access";
+import { offerTitle } from "./lib/engine";
 import { vCardType, vMethodType, vOfferStatus } from "./schema";
 
 const vOffer = v.object({
@@ -30,7 +31,7 @@ export const list = query({
   args: {},
   returns: v.array(vOffer),
   handler: async (ctx) => {
-    const m = await requireMerchant(ctx);
+    const { merchant: m } = await requireAccess(ctx, "view");
     const live = await ctx.db.query("offers").withIndex("by_merchant_status", (q) => q.eq("merchantId", m._id).eq("status", "live")).take(100);
     const paused = await ctx.db.query("offers").withIndex("by_merchant_status", (q) => q.eq("merchantId", m._id).eq("status", "paused")).take(100);
     return [...live, ...paused].sort((a, b) => b._creationTime - a._creationTime);
@@ -62,7 +63,7 @@ export const save = mutation({
   args: { offerId: v.union(v.id("offers"), v.null()), input: vOfferInput, status: v.union(v.literal("live"), v.literal("paused")) },
   returns: v.id("offers"),
   handler: async (ctx, { offerId, input: i, status }) => {
-    const m = await requireMerchant(ctx);
+    const { merchant: m, userId } = await requireAccess(ctx, "offers");
     const int = (n: number) => Number.isFinite(n) && Math.round(n) === n;
     if (i.valueType === "percent") check(i.value > 0 && i.value <= 100, "Percent must be between 0 and 100.");
     else check(int(i.value) && i.value >= 100, "Flat amount must be at least ₹1.");
@@ -86,12 +87,15 @@ export const save = mutation({
       if (!o || o.merchantId !== m._id) throw new ConvexError({ code: "not_found", message: "Offer not found." });
       check(clean.budget >= o.committed, "Budget can't be lower than what's already reserved or paid.");
       await ctx.db.patch(offerId, { ...clean, status });
+      await audit(ctx, m._id, userId, "offer.edited", `Edited ${offerTitle(clean)} (${o.code}), now ${status}`);
       return offerId;
     }
+    const code = shortId("off");
+    await audit(ctx, m._id, userId, "offer.created", `Created ${offerTitle(clean)} (${code}), ${status}`);
     return await ctx.db.insert("offers", {
       ...clean,
       merchantId: m._id,
-      code: shortId("off"),
+      code,
       committed: 0,
       validFrom: Date.now() - 60_000,
       status,
@@ -103,11 +107,12 @@ export const setStatus = mutation({
   args: { offerId: v.id("offers"), status: vOfferStatus },
   returns: v.null(),
   handler: async (ctx, { offerId, status }) => {
-    const m = await requireMerchant(ctx);
+    const { merchant: m, userId } = await requireAccess(ctx, "offers");
     const o = await ctx.db.get(offerId);
     if (!o || o.merchantId !== m._id) throw new ConvexError({ code: "not_found", message: "Offer not found." });
     if (status === "live") check(o.validTill > Date.now(), "This offer has expired. Edit its valid-till date first.");
     await ctx.db.patch(offerId, { status });
+    await audit(ctx, m._id, userId, `offer.${status}`, `${status === "live" ? "Put live" : status === "paused" ? "Paused" : "Archived"}: ${offerTitle(o)} (${o.code})`);
     return null;
   },
 });

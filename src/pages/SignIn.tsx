@@ -6,6 +6,7 @@ import {
   type SignInWithUsernamePasskeyResult,
   type UsernamePasskeyAutofillError,
 } from "@convex-dev/auth/methods/username-passkey/react";
+import { INVITE_KEY } from "./invite";
 import { api } from "../../convex/_generated/api";
 import { SiteHeader } from "../components/SiteHeader";
 import { Button, Card, ErrorNote, Field, Input, Spinner } from "../components/ui";
@@ -13,7 +14,7 @@ import { Button, Card, ErrorNote, Field, Input, Spinner } from "../components/ui
 export default function SignIn() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   if (isLoading) return <div className="grid min-h-[60vh] place-items-center"><Spinner /></div>;
-  if (isAuthenticated) return <Navigate to="/app" replace />;
+  if (isAuthenticated) return <Navigate to={sessionStorage.getItem(INVITE_KEY) ? "/join" : "/app"} replace />;
   return <SignInForm />;
 }
 
